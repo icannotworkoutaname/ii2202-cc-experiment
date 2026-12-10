@@ -35,9 +35,20 @@ TB_ENV = {**os.environ, "RATE": P["tb"]["rate"], "DELAY": P["tb"]["delay"],
           "BURST": str(P["tb"]["burst"])}
 
 
-def sh(cmd):
+# Network setups. "rtt50" is the original one (params "tb" / "bdp_bytes"); the
+# extension (params "extension", added 2026-12-10 after mentor feedback) adds others.
+EXT = P.get("extension", {})
+SETUPS = {"rtt50": {"delay": P["tb"]["delay"], "bdp_bytes": P["bdp_bytes"], "runs_dir": "runs"},
+          **EXT.get("setups", {})}
+
+
+def setup_of(row):
+    return SETUPS[row.get("setup") or "rtt50"]
+
+
+def sh(cmd, env=None):
     return subprocess.run(cmd, shell=True, check=True, text=True, capture_output=True,
-                          env=TB_ENV).stdout
+                          env=env or TB_ENV).stdout
 
 
 def nsx(ns, cmd):
@@ -130,7 +141,8 @@ def do_run(row, outdir, attempt):
     ccs = row["ccs"].split(",")
     secs = int(row["secs"])
     stagger = P["partB"]["stagger_s"] if len(ccs) > 1 else 0
-    q_bytes = int(round(float(row["queue_bdp"]) * P["bdp_bytes"]))
+    su = setup_of(row)
+    q_bytes = int(round(float(row["queue_bdp"]) * su["bdp_bytes"]))
     loss = row["loss_pct"]
     total = secs + stagger * (len(ccs) - 1)
     S = P["samplers"]
@@ -139,12 +151,13 @@ def do_run(row, outdir, attempt):
         shutil.rmtree(outdir)
     outdir.mkdir(parents=True)
     meta = {**row, "queue_bytes": q_bytes, "stagger_s": stagger, "attempt": attempt,
-            "tb": P["tb"], "seed": P["seed"], "git": git_info(),
+            "tb": {**P["tb"], "delay": su["delay"]}, "bdp_bytes": su["bdp_bytes"],
+            "seed": P["seed"], "git": git_info(),
             "kernel": os.uname().release, "status": "running",
             "wall_start": datetime.now().isoformat(timespec="seconds")}
 
     # 1. fresh qdiscs (counters start at 0)
-    sh(f"{TB} qdisc {q_bytes} {loss}")
+    sh(f"{TB} qdisc {q_bytes} {loss}", env={**TB_ENV, "DELAY": su["delay"]})
     (outdir / "qdisc_before.txt").write_text(qdisc_snapshot())
 
     # 2. settle, then idle RTT
@@ -234,8 +247,12 @@ def is_done(outdir):
     return m.exists() and json.loads(m.read_text()).get("status") == "ok"
 
 
-def log(line):
-    with open(REPO / "runs" / "run_log.csv", "a") as f:
+def log(line, base=None):
+    path = (base or REPO / "runs") / "run_log.csv"
+    new = not path.exists()
+    with open(path, "a") as f:
+        if new:
+            f.write("wall_start,run_id,attempt,status,duration,max_core_busy_pct,note\n")
         f.write(line + "\n")
 
 
@@ -246,7 +263,7 @@ def run_with_retries(row, base):
         meta = do_run(row, outdir, attempt)
         note = "; ".join(meta["errors"])
         log(f"{meta['wall_start']},{row['run_id']},{attempt},{meta['status']},"
-            f"{time.time() - t:.0f}s,{meta['max_core_busy_pct']},\"{note}\"")
+            f"{time.time() - t:.0f}s,{meta['max_core_busy_pct']},\"{note}\"", base)
         print(f"  {row['run_id']} attempt {attempt}: {meta['status']} "
               f"({time.time() - t:.0f} s, CPU {meta['max_core_busy_pct']}%) {note}", flush=True)
         if meta["status"] == "ok":
@@ -271,8 +288,64 @@ def session_start(base):
     hd = REPO / "docs" / f"host_{datetime.now():%Y%m%d-%H%M%S}"
     hd.mkdir(parents=True)
     host_metadata(hd)
-    if not (REPO / "runs" / "run_log.csv").exists():
-        log("wall_start,run_id,attempt,status,duration,max_core_busy_pct,note")
+
+
+# ---------------------------------------------------------------- extension (2026-12-10)
+def build_ext_schedule():
+    """Extra runs after the mentor's review, in four blocks run in this order:
+    B50x  Part B reps 6-10 on the original 50 ms path (n = 10 per queue, start order 5:5)
+    B10a  Part B reps 1-5 on the 10 ms path
+    A10   Part A reps 1-5 on the 10 ms path
+    B10b  Part B reps 6-10 on the 10 ms path (last, so the others stay complete if cut short)
+    Odd reps start BBR first, even reps CUBIC first, as in the original reps 1-5."""
+    rng = random.Random(EXT["seed"])
+    A, B = P["partA"], P["partB"]
+
+    def b_rows(setup, reps):
+        return [{"run_id": f"B_q{fmt(q)}_r{rep}", "part": "B",
+                 "ccs": "bbr,cubic" if rep % 2 else "cubic,bbr", "loss_pct": "none",
+                 "queue_bdp": q, "rep": rep, "secs": B["secs"], "setup": setup}
+                for q in B["queue_bdp"] for rep in reps]
+
+    a10 = [{"run_id": f"A_{cc}_loss{fmt(loss)}_r{rep}", "part": "A", "ccs": cc, "loss_pct": loss,
+            "queue_bdp": A["queue_bdp"], "rep": rep, "secs": A["secs"], "setup": "rtt10"}
+           for cc in A["ccs"] for loss in A["loss_pct"] for rep in range(1, 6)]
+    blocks = [("B50x", b_rows("rtt50", range(6, 11))), ("B10a", b_rows("rtt10", range(1, 6))),
+              ("A10", a10), ("B10b", b_rows("rtt10", range(6, 11)))]
+    rows = []
+    for name, blk in blocks:
+        rng.shuffle(blk)
+        rows += [{**r, "block": name} for r in blk]
+    for i, r in enumerate(rows, 1):
+        r["order"] = i
+    return rows
+
+
+def load_ext_schedule():
+    path = REPO / "runs" / "schedule_ext.csv"
+    if not path.exists():
+        rows = build_ext_schedule()
+        with open(path, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            w.writeheader()
+            w.writerows(rows)
+    with open(path) as f:
+        return list(csv.DictReader(f))
+
+
+def run_ext(blocks=None):
+    rows = load_ext_schedule()
+    if blocks:
+        rows = [x for x in rows if x["block"] in blocks]
+    todo = [x for x in rows if not is_done(REPO / setup_of(x)["runs_dir"] / x["run_id"])]
+    print(f"{len(todo)} extension runs to do", flush=True)
+    session_start(REPO / "runs")
+    for i, x in enumerate(todo, 1):
+        base = REPO / setup_of(x)["runs_dir"]
+        base.mkdir(exist_ok=True)
+        print(f"[{datetime.now():%H:%M:%S}] {i}/{len(todo)} {x['block']} {x['setup']} "
+              f"{x['run_id']}", flush=True)
+        run_with_retries(x, base)
 
 
 def main():
@@ -283,6 +356,7 @@ def main():
     r = sub.add_parser("run"); r.add_argument("part", choices=["A", "B"])
     r.add_argument("--limit", type=int)
     o = sub.add_parser("one"); o.add_argument("run_id")
+    e = sub.add_parser("ext"); e.add_argument("blocks", nargs="*")
     args = ap.parse_args()
     if os.geteuid() != 0:
         sys.exit("run as root")
@@ -292,6 +366,8 @@ def main():
         if args.cmd == "schedule":
             path, rows = write_schedule()
             print(f"{path}: {len(rows)} runs")
+        elif args.cmd == "ext":
+            run_ext(args.blocks)
         elif args.cmd == "pilot":
             base = REPO / "pilot"
             session_start(base)
@@ -315,7 +391,9 @@ def main():
             for x in todo:
                 run_with_retries(x, base)
     finally:
-        chown_to_user(REPO / "runs", REPO / "pilot", REPO / "docs")
+        chown_to_user(REPO / "runs", REPO / "pilot", REPO / "docs",
+                      *(REPO / s["runs_dir"] for s in SETUPS.values()
+                        if (REPO / s["runs_dir"]).exists()))
 
 
 if __name__ == "__main__":
