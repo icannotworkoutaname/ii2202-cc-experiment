@@ -486,7 +486,7 @@ insight(s, "CUBIC and Reno did about five times better at 10 ms, as the Mathis m
            "BBRv1 hardly changed. Lines join the medians of five runs.")
 
 # 7 Results RQ2 and RQ3
-s = new_slide(7, "Results · RQ2 and RQ3", "Same split on both paths; the delay scaled with the RTT")
+s = new_slide(7, "Results · RQ2 and RQ3", "Both paths split the same way, and the delay scaled with their RTT")
 cwq = 4.45
 for k, args in enumerate([
         ("bbr_share", 100, 112, 25, ACCENT, "BBR goodput share (%)", lambda v: f"{v:.1f}%",
@@ -509,7 +509,7 @@ insight(s, "One BBRv1 and one CUBIC flow · ten runs per queue, five per start o
 
 # 8 Who pays for an even split (added after the mentor review)
 s = new_slide(8, "Discussion · users with different needs",
-              "An even split is paid for in delay by everyone on the link")
+              "Everyone else on the link pays for an even split")
 for k, (kick, num, body) in enumerate([
         ("Calls and games", f"+{hs.p50[4.0]:.0f} ms",
          f"Median queueing at 4 BDP on the 50 ms path: over the ITU-T G.114 budget of 150 ms one way. "
@@ -528,7 +528,7 @@ fill_frame(b.text_frame, [{"text": "One FIFO queue cannot serve all three. Users
            MSO_ANCHOR.MIDDLE, margins=(0.3, 0, 0.3, 0))
 
 # 9 Conclusion
-s = new_slide(9, "Conclusion and future work", "Aggregate goodput barely moved; sharing and delay did")
+s = new_slide(9, "Conclusion and future work", "Queue size moved the split, not the total throughput")
 for k, (kick, items) in enumerate([
         ("What the experiment showed",
          [f"BBRv1 kept at least {min(retain['bbr'], retain10['bbr']):.0f}% of its goodput at 2% random loss. "

@@ -392,7 +392,7 @@ slides.append(slide(6, "Results RQ1", f'''
 share_fmt = lambda v: f"{v:.1f}%"  # noqa: E731
 slides.append(slide(7, "Results RQ2 and RQ3", f'''
     <p class="label enter-fade-up">Results · RQ2 and RQ3</p>
-    <h2 class="heading enter-fade-up" style="--delay:0.05s">Same split on both paths; the delay scaled with the RTT</h2>
+    <h2 class="heading enter-fade-up" style="--delay:0.05s">Both paths split the same way, and the delay scaled with their RTT</h2>
     <div class="chart-row two">
       <figure class="chart-fig enter-fade-up" style="--delay:0.1s">
         <figcaption>BBRv1 share of goodput</figcaption>
@@ -417,7 +417,7 @@ slides.append(slide(7, "Results RQ2 and RQ3", f'''
 
 slides.append(slide(8, "Who pays for an even split", f'''
     <p class="label enter-fade-up">Discussion · users with different needs</p>
-    <h2 class="heading enter-fade-up" style="--delay:0.05s">An even split is paid for in delay by everyone on the link</h2>
+    <h2 class="heading enter-fade-up" style="--delay:0.05s">Everyone else on the link pays for an even split</h2>
     <div class="grid grid-3">
       <article class="card enter-fade-up" style="--delay:0.15s">
         <p class="card-kicker">Calls and games</p>
@@ -439,7 +439,7 @@ slides.append(slide(8, "Who pays for an even split", f'''
 
 slides.append(slide(9, "Conclusion and future work", f'''
     <p class="label enter-fade-up">Conclusion and future work</p>
-    <h2 class="heading enter-fade-up" style="--delay:0.05s">Aggregate goodput barely moved; sharing and delay did</h2>
+    <h2 class="heading enter-fade-up" style="--delay:0.05s">Queue size moved the split, not the total throughput</h2>
     <div class="grid grid-2 concl">
       <article class="card enter-fade-up" style="--delay:0.15s">
         <p class="card-kicker">What the experiment showed</p>
