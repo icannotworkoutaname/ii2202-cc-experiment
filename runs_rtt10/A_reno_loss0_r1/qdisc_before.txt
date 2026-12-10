@@ -1,0 +1,12 @@
+== snd s0
+qdisc netem 8099: root refcnt 21 limit 10000
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+== rtr r0
+qdisc netem 8098: root refcnt 21 limit 10000 delay 10ms
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+== rtr r1
+qdisc tbf 8097: root refcnt 21 rate 100Mbit burst 4537b lat 9.64ms 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0

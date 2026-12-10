@@ -1,0 +1,42 @@
+{
+  "run_id": "A_cubic_loss0.5_r3",
+  "part": "A",
+  "ccs": "cubic",
+  "loss_pct": "0.5",
+  "queue_bdp": "1",
+  "rep": "3",
+  "secs": "120",
+  "setup": "rtt10",
+  "block": "A10",
+  "order": "58",
+  "queue_bytes": 125000,
+  "stagger_s": 0,
+  "attempt": 1,
+  "tb": {
+    "rate": "100mbit",
+    "delay": "10ms",
+    "burst": 4542
+  },
+  "bdp_bytes": 125000,
+  "seed": 2202,
+  "git": {
+    "commit": "aabdc614a96b9f47f1ecf9c617ace7893ea446cd",
+    "dirty": true
+  },
+  "kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "status": "ok",
+  "wall_start": "2026-12-10T08:12:21",
+  "flows": [
+    {
+      "cc": "cubic",
+      "port": 5201,
+      "launch_epoch": 1796886752.489,
+      "iperf_start_epoch": 1796886752,
+      "local_port": 44340,
+      "actual_cc": "cubic"
+    }
+  ],
+  "max_core_busy_pct": 7.5,
+  "errors": [],
+  "wall_end": "2026-12-10T08:14:33"
+}

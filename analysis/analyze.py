@@ -8,6 +8,9 @@ Only runs whose meta.json has status "ok" are used. Outputs:
   A_summary.csv/.tex, B_summary.csv/.tex   median [Q1, Q3] per condition
   tests.csv                         exact two-sided Mann-Whitney tests for H1-H3
   steady_state.csv                  Part B 30-s blocks + last-120-s recompute
+  B_by_order.csv                    Part B medians split by which flow started first
+
+--rtt-ms sets the base RTT of the Mathis reference (50 for runs/, 10 for runs_rtt10/).
   fig_A.png, fig_B.png, fig_B_traces.png
 """
 import argparse, sys
@@ -28,6 +31,10 @@ LAST120 = (180, 300)
 # Mathis et al. (1997) constant for random loss with delayed ACKs: the receiver
 # acknowledged 2.4-2.8 data segments per ACK in the lossy CUBIC/Reno runs.
 MSS_BITS, RTT_S, MATHIS_C = 1448 * 8, 0.050, 0.93
+
+
+def mathis_mbps(loss_pct, rtt_s):
+    return MATHIS_C * MSS_BITS / (rtt_s * np.sqrt(loss_pct / 100)) / 1e6
 CC_ORDER = ["bbr", "cubic", "reno"]
 STYLE = {  # fixed categorical order + shape as a second channel for print
     "bbr": dict(color="#2a78d6", marker="o", label="BBR"),
@@ -234,12 +241,13 @@ def fig_A(A, out):
     ax = axes[0, 0]
     ax.set_yscale("log")
     mx = [i for i, x in enumerate(losses) if x > 0]
-    mathis = [MATHIS_C * MSS_BITS / (RTT_S * np.sqrt(losses[i] / 100)) / 1e6 for i in mx]
+    mathis = [mathis_mbps(losses[i], RTT_S) for i in mx]
     ax.plot(mx, mathis, ls="--", color=MUTED, lw=1, zorder=2, label=f"Mathis (C = {MATHIS_C})")
     ax.axhline(95.6, color=MUTED, lw=0.8, ls=":", zorder=2)
     ax.text(len(losses) - 0.5, 95.6, "header limit", color=MUTED, fontsize=7, ha="right", va="bottom")
     axes[0, 0].legend(loc="lower left", fontsize=8)
-    fig.suptitle("Part A: one flow, 1 BDP queue, window 20-120 s (points = runs, bar = median)",
+    fig.suptitle(f"Part A: one flow, {RTT_S * 1000:g} ms RTT, 1 BDP queue, window 20-120 s "
+                 "(points = runs, bar = median)",
                  fontsize=9, color=INK)
     fig.tight_layout()
     fig.savefig(out / "fig_A.png")
@@ -286,7 +294,7 @@ def fig_B(B, out):
     for ax in axes.flat:
         ax.set_xticklabels([f"{q:g}" for q in qs])
         ax.set_xlabel("Bottleneck queue (BDP)")
-    fig.suptitle("Part B: 1 BBR + 1 CUBIC, no injected loss, window 60-300 s "
+    fig.suptitle(f"Part B: 1 BBR + 1 CUBIC, {RTT_S * 1000:g} ms RTT, no injected loss, window 60-300 s "
                  "(points = runs, bar = median)", fontsize=9, color=INK)
     fig.tight_layout()
     fig.savefig(out / "fig_B.png")
@@ -330,7 +338,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", default="runs")
     ap.add_argument("--out", default="analysis/out")
+    ap.add_argument("--rtt-ms", type=float, default=50)
     args = ap.parse_args()
+    global RTT_S
+    RTT_S = args.rtt_ms / 1000
     runs_dir, out = Path(args.runs), Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -367,6 +378,7 @@ def main():
            "agg_goodput_mbps", "last120_agg_goodput_mbps", "excess_rtt_p50",
            "last120_excess_rtt_p50", "excess_rtt_p95", "last120_excess_rtt_p95"]
           ].to_csv(out / "steady_state.csv", index=False)
+        summarize(B, ["queue_bdp", "first"], cols).to_csv(out / "B_by_order.csv", index=False)
         fig_B(B, out)
         fig_B_traces(runs_dir, B, out)
     hypothesis_tests(A, B).to_csv(out / "tests.csv", index=False)

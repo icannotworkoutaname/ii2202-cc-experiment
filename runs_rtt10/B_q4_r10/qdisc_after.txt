@@ -1,0 +1,12 @@
+== snd s0
+qdisc noqueue 0: root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+== rtr r0
+qdisc netem 810e: root refcnt 21 limit 10000 delay 10ms
+ Sent 84345193 bytes 1256615 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+== rtr r1
+qdisc tbf 810d: root refcnt 21 rate 100Mbit burst 4537b lat 39.6ms 
+ Sent 3782736251 bytes 2520116 pkt (dropped 3836, overlimits 7453167 requeues 0) 
+ backlog 0b 0p requeues 0

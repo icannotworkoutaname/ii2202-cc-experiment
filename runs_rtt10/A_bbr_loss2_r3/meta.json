@@ -1,0 +1,42 @@
+{
+  "run_id": "A_bbr_loss2_r3",
+  "part": "A",
+  "ccs": "bbr",
+  "loss_pct": "2",
+  "queue_bdp": "1",
+  "rep": "3",
+  "secs": "120",
+  "setup": "rtt10",
+  "block": "A10",
+  "order": "81",
+  "queue_bytes": 125000,
+  "stagger_s": 0,
+  "attempt": 1,
+  "tb": {
+    "rate": "100mbit",
+    "delay": "10ms",
+    "burst": 4542
+  },
+  "bdp_bytes": 125000,
+  "seed": 2202,
+  "git": {
+    "commit": "aabdc614a96b9f47f1ecf9c617ace7893ea446cd",
+    "dirty": true
+  },
+  "kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "status": "ok",
+  "wall_start": "2026-12-10T09:02:55",
+  "flows": [
+    {
+      "cc": "bbr",
+      "port": 5201,
+      "launch_epoch": 1796889786.798,
+      "iperf_start_epoch": 1796889786,
+      "local_port": 49802,
+      "actual_cc": "bbr"
+    }
+  ],
+  "max_core_busy_pct": 6.2,
+  "errors": [],
+  "wall_end": "2026-12-10T09:05:07"
+}

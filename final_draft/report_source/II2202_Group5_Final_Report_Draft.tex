@@ -54,7 +54,7 @@
 \renewcommand{\footrulewidth}{0pt}
 \fancyhead[L]{\reporttextsize II2202, Autumn 2026, Period 2}
 \fancyhead[C]{\reporttextsize Final report draft}
-\fancyhead[R]{\reporttextsize 25 November 2026}
+\fancyhead[R]{\reporttextsize 10 December 2026}
 \fancyfoot[R]{\reporttextsize \thepage\ (\pageref{LastPage})}
 \hypersetup{
   pdftitle={Random Loss, Queue Size, and TCP Congestion Control},
@@ -72,7 +72,7 @@ Yuanyu Zhang \textless yuanyu@kth.se\textgreater\par
 
 \unnumberedheading{Abstract}
 
-A TCP congestion-control algorithm must keep a link busy while limiting delay and leaving capacity for competing flows. We tested how independent random loss and bottleneck queue size affect these outcomes on an emulated 100 Mb/s path with a 50 ms base round-trip time. The study comprised 60 single-flow runs of Linux BBRv1, CUBIC, and Reno at four loss levels, and 15 runs in which BBRv1 and CUBIC shared one of three queue sizes. With 2\% injected loss, BBR retained 96.0\% of its no-injection median goodput, compared with 1.7\% for CUBIC and 1.9\% for Reno. In the competition runs, BBR's median goodput share fell from 96.8\% at a quarter of the bandwidth-delay product (BDP) to 43.5\% at 4 BDP. Median run-level P95 excess round-trip time rose from 11.0 to 192.7 ms, while aggregate goodput increased from 92.1 to 95.3 Mb/s. Both algorithms had their highest retransmission rates at the smallest queue. In our setup, BBRv1 tolerated the tested random loss, and deeper buffers made the two-flow split more even at a substantial delay cost.
+A TCP congestion-control algorithm must keep a link busy while limiting delay and leaving capacity for competing flows. We tested how independent random loss and bottleneck queue size affect these outcomes on two emulated 100 Mb/s paths with 50 ms and 10 ms base round-trip times (RTTs). On each path, the study comprised 60 single-flow runs of Linux BBRv1, CUBIC, and Reno at four loss levels, and 30 runs in which BBRv1 and CUBIC shared one of three queue sizes. With 2\% injected loss, BBR retained 96.0\% of its no-injection median goodput on the 50 ms path and 99.4\% on the 10 ms path. CUBIC and Reno retained 1.7--1.9\% and 8.1--9.3\%, which scales with the RTT as the Mathis model predicts. In the competition runs, BBR's median goodput share fell from 96.6\% at a quarter of the bandwidth-delay product (BDP) to 43.9\% at 4 BDP on the 50 ms path, and from 98.3\% to 46.5\% on the 10 ms path. Median P95 excess RTT rose from 11.0 to 192.8 ms and from 2.1 to 36.7 ms, while aggregate goodput changed by at most 3.2 Mb/s. Both algorithms had their highest retransmission rates at the smallest queue. BBRv1 tolerated the tested random loss, and deeper buffers made the two-flow split more even at a delay cost of about four base RTTs, which matters more for interactive users on long paths.
 
 \newpage
 
@@ -88,7 +88,7 @@ Reno increases its congestion window by about one segment per round trip in cong
 
 BBRv1 probes for available bandwidth and periodically drains inflight data to refresh its minimum RTT estimate \cite{cardwell2017}. Its probes can cause losses at a shallow buffer even though its single-flow goodput can remain high under low random loss \cite{cao2019}. Jaeger et al. observed BBR dominance in shallow queues and a growing CUBIC share in deeper queues \cite{jaeger2019}. Ware et al. linked the split to BBR's inflight cap and to the backlog sustained by loss-based competitors \cite{ware2019}.
 
-These studies used different rates, RTTs, and kernels, so their results are hard to compare directly. We measure the loss response, sharing, retransmissions, and delay percentiles of the Linux implementations on one 100 Mb/s, 50 ms bottleneck.
+These studies used different rates, RTTs, and kernels, so their results are hard to compare directly. We measure the loss response, sharing, retransmissions, and delay percentiles of the Linux implementations on a 100 Mb/s bottleneck with a 50 ms base RTT, and repeat the measurements with a 10 ms base RTT to check whether the results depend on the path.
 
 \subsection{Research Problem, Aim, and Research Questions}
 
@@ -110,24 +110,27 @@ Our aim was to quantify how algorithm choice and random loss affect a single bul
 \par
 \endgroup
 
-\clearpage
 
 \section{Research Method}
 
 \subsection{Research Design and Methodological Rationale}
 
-We ran a controlled quantitative experiment in two parts (Table~\ref{tab:design}). Part A crossed algorithm and random loss at a fixed queue size to compare isolated responses (RQ1). Part B varied queue size while holding the competing pair fixed and removing injected loss, so changes in sharing and performance could be related to the queue setting (RQ2--RQ3). One run was the unit of observation, and five runs per condition gave a check on repeatability. Because each part varies a single factor, joint loss-by-queue effects are outside the design.
+We ran a controlled quantitative experiment in two parts (Table~\ref{tab:design}). Part A crossed algorithm and random loss at a fixed queue size to compare isolated responses (RQ1). Part B varied queue size while holding the competing pair fixed and removing injected loss, so changes in sharing and performance could be related to the queue setting (RQ2--RQ3). One run was the unit of observation. Because each part varies a single factor, joint loss-by-queue effects are outside the design.
+
+The first version of this study used five runs per condition on a single path with a 50 ms base RTT. After the draft review, which questioned both choices, we extended it in two ways. We added five Part B runs per queue size on the original path, which brings each competition condition to ten runs and balances the start order (Section~\ref{sec:procedure}). We also repeated both parts on a second path with a 10 ms base RTT. We chose to vary the RTT rather than the bottleneck rate because the RTT enters both the Mathis model and the BDP that the queue sizes are expressed in, so it tests whether the loss response and the queue-size dependence carry over to a different path. Part A was not extended to ten runs, because its run-to-run ranges were already disjoint for every contrast it was used for, except the small CUBIC--Reno gap.
 
 \begin{table}[!htbp]
 \centering
-\caption{Measurement conditions. Each condition was repeated five times.}
+\caption{Measurement conditions. Both paths had a 100 Mb/s bottleneck. Runs per condition are given in parentheses.}
 \label{tab:design}
-\begin{tabularx}{\linewidth}{@{}lXlll r@{}}
+\begin{tabularx}{\linewidth}{@{}llXlll r@{}}
 \toprule
-Part & TCP traffic & Injected loss & Queue (BDP) & Flow length & Runs \\
+Path & Part & TCP traffic & Injected loss & Queue (BDP) & Flow length & Runs \\
 \midrule
-A & One BBR, CUBIC, or Reno flow & 0, 0.1, 0.5, 2\% & 1 & 120 s & 60 \\
-B & One BBR and one CUBIC flow & 0\% & 0.25, 1, 4 & 300 s each & 15 \\
+50 ms & A & One BBR, CUBIC, or Reno flow & 0, 0.1, 0.5, 2\% & 1 & 120 s & 60 (5) \\
+ & B & One BBR and one CUBIC flow & 0\% & 0.25, 1, 4 & 300 s each & 30 (10) \\
+10 ms & A & One BBR, CUBIC, or Reno flow & 0, 0.1, 0.5, 2\% & 1 & 120 s & 60 (5) \\
+ & B & One BBR and one CUBIC flow & 0\% & 0.25, 1, 4 & 300 s each & 30 (10) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -136,7 +139,7 @@ Linux namespaces let the experiment use the kernel implementations while control
 
 \subsection{Testbed, Software, and Data Sources}
 
-We collected the measurements on 23 November 2026 on one Intel Core i7-12700H host with 20 logical CPUs, using Ubuntu 24.04 in WSL2 and kernel \texttt{6.6.87.2-microsoft-standard-WSL2}. The kernel supplied BBRv1, CUBIC, and Reno. The experiment used iperf3 3.16 for bulk TCP transfers and iproute2 6.1.0 for namespaces, queue configuration, and TCP socket statistics. This setup replaced the bare-metal Linux machine specified in the plan, so we used the validation checks and CPU measurements below to test whether WSL2 limited the measurements.
+We collected the original measurements on 23 November 2026 and the extension on 10 December 2026, on the same Intel Core i7-12700H host with 20 logical CPUs, using Ubuntu 24.04 in WSL2 and kernel \texttt{6.6.87.2-microsoft-standard-WSL2}. The kernel supplied BBRv1, CUBIC, and Reno. The experiment used iperf3 3.16 for bulk TCP transfers and iproute2 6.1.0 for namespaces, queue configuration, and TCP socket statistics. This setup replaced the bare-metal Linux machine specified in the plan, so we used the validation checks and CPU measurements below to test whether WSL2 limited the measurements.
 
 \begin{figure}[!htbp]
 \centering
@@ -158,23 +161,24 @@ We collected the measurements on 23 November 2026 on one Intel Core i7-12700H ho
 \label{fig:testbed}
 \end{figure}
 
-The links in Figure~\ref{fig:testbed} used a 1,500-byte MTU. The router's receiver-facing egress (\texttt{r1}) used a token bucket filter (TBF) at 100 Mb/s with a 4,542-byte burst and a byte-limited drop-tail queue. The nominal BDP was $100\,\mathrm{Mb/s}\times 0.050\,\mathrm{s}/8=625{,}000$ bytes, giving queue limits of 156,250, 625,000, and 2,500,000 bytes. On router egress toward the sender (\texttt{r0}), \texttt{netem} added 50 ms on the acknowledgement (ACK) path. In Part A, a separate \texttt{netem} on sender egress (\texttt{s0}) applied independent random packet loss before the TBF. It was also installed at 0\% loss to keep that queueing configuration consistent across Part A. Each \texttt{netem} used a 10,000-packet limit.
+The links in Figure~\ref{fig:testbed} used a 1,500-byte MTU. The router's receiver-facing egress (\texttt{r1}) used a token bucket filter (TBF) at 100 Mb/s with a 4,542-byte burst and a byte-limited drop-tail queue. The nominal BDP was $100\,\mathrm{Mb/s}\times 0.050\,\mathrm{s}/8=625{,}000$ bytes, giving queue limits of 156,250, 625,000, and 2,500,000 bytes. On router egress toward the sender (\texttt{r0}), \texttt{netem} added 50 ms on the acknowledgement (ACK) path. The 10 ms path differed only in this delay, which gave a BDP of 125,000 bytes and queue limits of 31,250, 125,000, and 500,000 bytes. In Part A, a separate \texttt{netem} on sender egress (\texttt{s0}) applied independent random packet loss before the TBF. It was also installed at 0\% loss to keep that queueing configuration consistent across Part A. Each \texttt{netem} used a 10,000-packet limit.
 
-The 75 scheduled runs covered every planned combination. Separate validation and pilot runs calibrated the testbed and set the analysis windows.
+The 180 scheduled runs covered every planned combination. Separate validation and pilot runs calibrated the testbed and set the analysis windows.
 
 \subsection{Work Procedure and Data Collection}
+\label{sec:procedure}
 
 \textbf{Validation.} We disabled TSO, GSO, and GRO on all four virtual interfaces, disabled saving TCP destination metrics on the endpoints, and set the maximum TCP and system socket buffers to 16 MiB. In the initial validation, the drop counter showed 0.078\% loss with 0.5\% configured. Multi-segment socket buffers could still reach \texttt{netem} before software segmentation. We set \texttt{gso\_max\_segs} to 1 on the sender and receiver interfaces and repeated the checks. The measured loss was then 0.494\% (2,355 of 476,547 packets), within the tolerance of 0.1 percentage points. The other passing checks were idle RTT of 50.30 ms (within 1 ms of target), CUBIC receiver goodput of 95.37 Mb/s (at least 93), zero drops in the reverse-path delay queue, receiver-window limitation of 0.0\% in the CUBIC check (under 1\%), and maximum per-core CPU busy of 11.1\% (under 50\%).
 
-\textbf{Pilots and schedule.} We ran one pilot competition at each queue size and inspected the per-flow goodput, queue backlog, and excess-RTT traces. The analysis used a 20 s warm-up for single flows and 60 s for competition. We ran Part A before Part B and shuffled conditions within each part using seed 2202. In Part B, separate iperf3 instances sent for 300 s each, with a 5 s start stagger. BBR started first in repetitions 1, 3, and 5, and CUBIC started first in repetitions 2 and 4, at each queue size.
+\textbf{Pilots and schedule.} We ran one pilot competition at each queue size and inspected the per-flow goodput, queue backlog, and excess-RTT traces. The analysis used a 20 s warm-up for single flows and 60 s for competition. We ran Part A before Part B and shuffled conditions within each part using seed 2202. In Part B, separate iperf3 instances sent for 300 s each, with a 5 s start stagger. BBR started first in odd and CUBIC in even repetitions, so each competition condition had five runs with each start order. The extension used a separate seeded schedule (seed 20261210) in four blocks: the added 50 ms Part B runs, Part B repetitions 1--5 on the 10 ms path, Part A on the 10 ms path, and Part B repetitions 6--10 on the 10 ms path. We did not run separate pilots for the 10 ms path. Flows converge faster there because each round trip is shorter, so we kept the same warm-up windows and relied on the steady-state checks below.
 
 \textbf{Per-run collection.} Before each run the driver recreated the queueing disciplines to reset counters, waited 5 s, and took 20 idle ping probes at 0.2 s intervals. It then started one iperf3 server per flow, collected socket and queue snapshots at nominal 100 ms intervals, pinged through the bottleneck at a requested 10 ms interval, and sampled per-core CPU usage each second. The receiver-side iperf3 JSON provided one-second payload byte counts. Sender-side \texttt{ss} recorded segment and retransmission counters. Router-side \texttt{tc} recorded queue backlog and drops. The driver saved TCP and queue counters before and after the transfer, the flow launch times, the actual congestion-control algorithms, and the software and condition identifiers.
 
 \subsection{Data Analysis and Quality Assurance}
 
-\textbf{Inclusion and windows.} The driver required error-free iperf3 results, receiver JSON, the requested congestion-control algorithm, and per-core CPU busy below 50\%. A Reno zero-injection attempt was rejected after a concurrent process drove a core to 100\% busy. Its valid retry was included. Across the 75 retained runs, the idle RTT medians ranged from 50.20 to 50.40 ms, the reverse-path delay queue recorded zero drops, and the maximum per-core CPU busy reached 21.8\% in Part A and 19.2\% in Part B.
+\textbf{Inclusion and windows.} The driver required error-free iperf3 results, receiver JSON, the requested congestion-control algorithm, and per-core CPU busy below 50\%. Two attempts were rejected and repeated. In the original runs, a concurrent process drove a core to 100\% busy during a Reno zero-injection attempt. In the extension, the host was suspended for 152 s during one 10 ms competition run at 0.25 BDP. The driver did not detect the suspension, so we found it from a gap in the ping timestamps and voided the run after the session; no other run had a gap between replies longer than 1 s. Across the 180 retained runs, the idle RTT medians ranged from 50.15 to 50.40 ms on the 50 ms path and from 10.20 to 10.30 ms on the 10 ms path, the reverse-path delay queue recorded zero drops, and the maximum per-core CPU busy reached 21.8\%.
 
-The first client launch defined $t=0$ for each run. We used $(20,120]$ s for Part A and $(60,300]$ s for Part B. Receiver interval times were aligned using the corresponding client's recorded launch time. For continuous ping, the send time was estimated by subtracting RTT from the reply timestamp. Per-run averages ranged from 66 to 80 valid replies per second within the windows.
+The first client launch defined $t=0$ for each run. We used $(20,120]$ s for Part A and $(60,300]$ s for Part B. Receiver interval times were aligned using the corresponding client's recorded launch time. For continuous ping, the send time was estimated by subtracting RTT from the reply timestamp. Per-run averages ranged from 66 to 98 valid replies per second within the windows.
 
 \textbf{Metrics.} For each flow, we summed receiver payload bytes from intervals ending in the analysis window, multiplied by eight, and divided by the summed durations of those intervals. This gave goodput in bits per second, which we report in Mb/s. A rate of 95.6 Mb/s is an approximate payload ceiling for 1,448 payload bytes per 1,514-byte frame at 100 Mb/s. For each flow's data socket, which we identified by its local port, we calculated $1{,}000\,\Delta\texttt{retrans}/\Delta\texttt{data\_segs\_out}$ using the first and last \texttt{ss} sample in the window.
 
@@ -182,64 +186,77 @@ We subtracted the run's median idle RTT from each returned probe's RTT and took 
 
 For Part B, with $x_B$ and $x_C$ denoting per-flow goodputs over the window, aggregate goodput was $x_B+x_C$, BBR share was $x_B/(x_B+x_C)$, and Jain's index was $(x_B+x_C)^2/[2(x_B^2+x_C^2)]$ \cite{jain1984}. The index ranges from 0.5 for a one-sided allocation to 1 for an even split. We also checked BBR's share of received bytes across eight 30 s blocks. The rule for a settled run was an absolute difference of at most 0.10 between the first and last blocks. To check sensitivity to the window, we recomputed share, Jain's index, aggregate goodput, and P50 and P95 excess RTT over $(180,300]$ s.
 
-\textbf{Comparison and reproducibility.} We summarized conditions with the median and interquartile interval $[Q_1,Q_3]$ across runs. The result plots show the median and the range of the five runs. We compared the observed ranges and used selected two-sided Mann--Whitney $U$ tests with SciPy's exact method to assess separation between groups of five runs. We report unadjusted $p$ values alongside the magnitude of the contrasts. The Mathis reference uses $p$ as a probability, RTT of 50 ms, MSS of 1,448 bytes, and the random-loss constant 0.93 for delayed ACKs \cite{mathis1997}. The receiver used delayed ACKs: in the CUBIC and Reno runs with injected loss, each ACK covered 2.4--2.8 data segments on average in the analysis window. Appendix~\ref{app:repro} identifies the archived data and Python analysis entry point.
+\textbf{Comparison and reproducibility.} We summarized conditions with the median and interquartile interval $[Q_1,Q_3]$ across runs. The result plots show the median and the range of the runs. We compared the observed ranges and used selected two-sided Mann--Whitney $U$ tests with SciPy's exact method to assess separation between groups of five (Part A) or ten (Part B) runs. With five runs per group the smallest attainable $p$ is 0.0079, and with ten it is $1.1\times10^{-5}$. We report unadjusted $p$ values alongside the magnitude of the contrasts. The Mathis reference uses $p$ as a probability, the path's base RTT, MSS of 1,448 bytes, and the random-loss constant 0.93 for delayed ACKs \cite{mathis1997}. The receiver used delayed ACKs: in the CUBIC and Reno runs with injected loss, each ACK covered 2.4--2.8 data segments on average in the analysis window. Appendix~\ref{app:repro} identifies the archived data and Python analysis entry point.
 
 \subsection{Use of AI Tools}
 We used AI tools for two main purposes in this project. First, we used them to resolve testbed setup problems and script bugs that arose during the experiment. Second, we used them to improve the grammar and wording of the report. Whenever an AI tool modified our code, we checked which parts had changed to make sure that the modifications followed our experimental design and did not deviate from the experimental objectives.
 
-\clearpage
 
 \section{Results}
 
 \subsection{RQ1. Single-Flow Response to Random Loss}
 
-With 0\% injected loss, all three algorithms delivered above 93 Mb/s (Figure~\ref{fig:loss} and Table~\ref{tab:loss}). At 2\% loss, BBR delivered 89.6 Mb/s, or 96.0\% of its baseline median. CUBIC and Reno each fell below 2 Mb/s, retaining 1.7\% and 1.9\%, respectively. The 0\% and 2\% ranges were disjoint for each algorithm ($U=25$, $p=0.0079$ each).
+With 0\% injected loss, all three algorithms delivered above 93 Mb/s on both paths (Figure~\ref{fig:loss} and Table~\ref{tab:loss}). On the 50 ms path at 2\% loss, BBR delivered 89.6 Mb/s, or 96.0\% of its baseline median, while CUBIC and Reno each fell below 2 Mb/s, retaining 1.7\% and 1.9\%. On the 10 ms path, BBR retained 99.4\%, and CUBIC and Reno retained 8.1\% and 9.3\%. On both paths the 0\% and 2\% ranges were disjoint for each algorithm ($U=25$, $p=0.0079$ each).
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/loss-goodput.pdf}
-\caption{Goodput by injected loss. Markers show medians of five runs, bars their range, and the dotted line the Mathis reference.}
+\caption{Goodput by injected loss on the two paths. Markers show medians of five runs, bars their range, and the dotted line the Mathis reference for the path's RTT.}
 \label{fig:loss}
 \end{figure}
 
-The CUBIC--Reno median gap grew from 0.10 to 0.17 Mb/s between 0.1\% and 2\% loss. Their ranges overlapped at 0.1\% ($U=10$, $p=0.690$). At 2\%, every Reno run exceeded every CUBIC run ($U=0$, $p=0.0079$, CUBIC first). H1's retention thresholds were met; the predicted narrowing of the gap was not.
+At every nonzero loss rate, CUBIC and Reno delivered 4.5--5.2 times more on the 10 ms path than on the 50 ms path, close to the factor of five that the Mathis model predicts from the RTT alone. BBR's goodput changed by less than 4\% between the paths. The CUBIC--Reno median gap grew from 0.10 to 0.17 Mb/s between 0.1\% and 2\% loss on the 50 ms path and stayed near 1.2 Mb/s at both loss rates on the 10 ms path. On both paths their ranges overlapped at 0.1\% ($p=0.69$ and $p=0.42$), and at 2\% every Reno run exceeded every CUBIC run ($U=0$, $p=0.0079$). H1's retention thresholds were met on both paths; the predicted narrowing of the gap was not observed on either.
 
-Retransmissions rose to about 19--20 per 1,000 data segments at 2\% loss; at 0\% injected loss, BBR, CUBIC, and Reno had median in-window TBF drop counts of 0, 70, and 15, respectively, and BBR's drops arrived in the first 20 s (median 1,326 over the whole run). With injected loss, the P95 excess RTTs of CUBIC and Reno fell to about 0.1 ms. BBR's P95 fell from 12.3 to 7.6 ms across the sweep.
+Retransmissions rose to about 19--20 per 1,000 data segments at 2\% loss on both paths, close to the injected rate. With injected loss, the P95 excess RTTs of CUBIC and Reno fell to about 0.1 ms, while BBR's stayed between 7.6 and 12.3 ms on the 50 ms path and between 2.9 and 4.4 ms on the 10 ms path.
 
 \input{part-a-table.tex}
 
-\clearpage
 
 \subsection{RQ2. Goodput Sharing Between BBR and CUBIC}
 
-Median BBR share decreased across the three queue sizes, from 96.8\% through 85.0\% to 43.5\% (Figure~\ref{fig:competition} and Table~\ref{tab:comp}). The three observed ranges were disjoint, and all pairwise comparisons gave $U=25$ and $p=0.0079$ when the smaller queue was entered first. The share crossed the even-split reference between the 1 and 4 BDP conditions, supporting H2, and Jain's index rose from 0.533 to 0.984. Over the last 120 s the median shares were 96.7\%, 84.8\%, and 43.1\%, so all 15 runs met the first-to-last block rule, with a maximum change of 8.5 percentage points.
+On the 50 ms path with ten runs per queue size, the median BBR share decreased from 96.6\% through 85.0\% to 43.9\% (Figure~\ref{fig:competition} and Table~\ref{tab:comp}). The 10 ms path followed the same pattern, from 98.3\% through 89.2\% to 46.5\%. On both paths the three ranges were disjoint, and all pairwise comparisons gave $U=100$ and $p=1.1\times10^{-5}$ with the smaller queue entered first. The share crossed the even-split reference between 1 and 4 BDP on both paths, supporting H2. Jain's index rose from 0.535 to 0.985 on the 50 ms path and from 0.518 to 0.995 on the 10 ms path.
+
+The start order made little difference. At each queue size, the medians of the five BBR-first and the five CUBIC-first runs differed by at most 1.1 percentage points on the 50 ms path and 1.2 on the 10 ms path. On the 50 ms path all 30 runs met the first-to-last block rule, with a maximum change of 8.5 percentage points. On the 10 ms path, 28 of 30 runs met it. In the two exceptions, both at 4 BDP, the 30 s block shares alternated between about 0.39 and 0.55 throughout the window rather than drifting, and their last-120-s shares (47.4\% and 47.0\%) were close to their full-window values. The median last-120-s shares differed from the full-window medians by at most 0.7 percentage points on either path.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/competition.pdf}
-\caption{BBR share and P95 excess RTT. Markers show medians of five runs and the dashed line marks an even split. The range of the runs is smaller than the markers at every queue size.}
+\caption{BBR share and P95 excess RTT on the two paths. Markers show medians of ten runs and the dotted line marks an even split. The range of the runs is smaller than the markers at every queue size.}
 \label{fig:competition}
 \end{figure}
 
 \subsection{RQ3. Aggregate Goodput, Retransmissions, and Delay}
 
-From 0.25 to 4 BDP, aggregate goodput rose by 3.1 Mb/s and P95 excess RTT rose from 11.0 to 192.7 ms. The other percentiles and the TBF backlog-based estimate also increased (Table~\ref{tab:comp}). The 4 BDP ranges for P50 and P95 were above both smaller queues ($U=0$, $p=0.0079$ each, smaller queue first).
+From 0.25 to 4 BDP, aggregate goodput rose by 3.2 Mb/s on the 50 ms path and 1.8 Mb/s on the 10 ms path. P95 excess RTT rose from 11.0 to 192.8 ms and from 2.1 to 36.7 ms. The other percentiles and the TBF backlog-based estimate also increased (Table~\ref{tab:comp}). On both paths the 4 BDP ranges for P50 and P95 were above both smaller queues ($U=0$, $p=1.1\times10^{-5}$ each). Expressed in base RTTs, the 4 BDP P95 was similar on the two paths, at 3.9 and 3.7 RTTs.
 
 \input{part-b-table.tex}
 
-For both flows the 0.25 BDP retransmission rates exceeded those at the two deeper queues ($U=25$, $p=0.0079$ for the four comparisons), and median in-window TBF drops were 12,678, 617, and 1,934 as the queue grew, which is what H3 predicted. The largest BBR share coincided with the most queue drops and the lowest excess RTT.
+For both flows on both paths, the 0.25 BDP retransmission rates exceeded those at the two deeper queues ($U=100$, $p=1.1\times10^{-5}$ for each of the eight comparisons), which is what H3 predicted. The effect was much larger on the 10 ms path, where the 0.25 BDP queue held only 31,250 bytes: CUBIC retransmitted 175 segments per 1,000 and BBR 28, against 14.6 and 6.4 on the 50 ms path. On both paths the largest BBR share coincided with the most queue drops and the lowest excess RTT.
 
-\clearpage
 
 \section{Discussion}
 
 \subsection{Interpretation and Answers to the Research Questions}
 
-\textbf{RQ1.} At 2\% loss, BBR maintained almost 90 Mb/s while retransmitting about 20 segments per 1,000 sent. Its pacing depends on estimated delivery rate and propagation RTT, allowing it to maintain a high rate while TCP recovers lost data \cite{cardwell2017,cao2019}. CUBIC and Reno, by contrast, cut their windows after each loss: with injected loss their excess-RTT percentiles sat near 0.1 ms and the in-window TBF drop median was zero, so neither of them built a lasting queue. The Mathis reference gives roughly 6.8, 3.0, and 1.5 Mb/s for the three nonzero settings, and both loss-based algorithms followed that broad decline while delivering 8--33\% more than the reference, although the model's fixed-RTT and no-timeout assumptions make it an approximate comparison, especially at 2\% \cite{mathis1997}. The CUBIC--Reno gap widened rather than narrowed, but it stayed below 0.2 Mb/s, which is small next to the fall from about 95 Mb/s to under 2 Mb/s.
+\textbf{RQ1.} At 2\% loss, BBR maintained almost 90 Mb/s while retransmitting about 20 segments per 1,000 sent. Its pacing depends on estimated delivery rate and propagation RTT, allowing it to maintain a high rate while TCP recovers lost data \cite{cardwell2017,cao2019}. CUBIC and Reno, by contrast, cut their windows after each loss: with injected loss their excess-RTT percentiles sat near 0.1 ms and the in-window TBF drop median was zero, so neither of them built a lasting queue. The Mathis reference gives roughly 6.8, 3.0, and 1.5 Mb/s for the three nonzero settings on the 50 ms path and five times as much on the 10 ms path. Both loss-based algorithms followed that decline on both paths, delivering 0--33\% more than the reference, although the model's fixed-RTT and no-timeout assumptions make it an approximate comparison, especially at 2\% \cite{mathis1997}. The second path therefore shows that the severity of the loss-based collapse depends on the RTT: at 2\% loss CUBIC kept 1.7\% of its baseline at 50 ms but 8.1\% at 10 ms. BBR's loss tolerance did not depend on the RTT in this range. The CUBIC--Reno gap did not narrow on either path. It stayed small next to the overall fall in goodput, so H1's second part concerns a minor effect.
 
-\textbf{RQ2.} Growing the queue from 0.25 to 4 BDP moved the split from 96.8\% for BBR to 56.5\% for CUBIC. The shallow queue dropped far more packets than the deeper ones and CUBIC also retransmitted most often there, which is what we would expect if CUBIC kept cutting its window after drops while BBR went on probing. In the deep queue CUBIC had room to grow its window and hold a large backlog, so its share could rise without the same penalty. This pattern agrees with the direction observed by Jaeger et al. and with Ware et al.'s explanation linking BBRv1's share to its inflight limit \cite{jaeger2019,ware2019}. With only three queue sizes, we cannot place the 50\% crossing more precisely than somewhere between 1 and 4 BDP, and we do not measure the inflight mechanism directly.
+\textbf{RQ2.} Growing the queue from 0.25 to 4 BDP moved the split from 96.6\% for BBR to 56.1\% for CUBIC on the 50 ms path, and from 98.3\% for BBR to 53.5\% for CUBIC on the 10 ms path. Because the shares at each queue size in BDP were within 5 percentage points across the two paths, the queue size relative to the BDP, rather than in bytes or milliseconds, appears to determine the split in this range. The shallow queue dropped far more packets than the deeper ones and CUBIC also retransmitted most often there, which is what we would expect if CUBIC kept cutting its window after drops while BBR went on probing. In the deep queue CUBIC had room to grow its window and hold a large backlog, so its share could rise without the same penalty. This pattern agrees with the direction observed by Jaeger et al. and with Ware et al.'s explanation linking BBRv1's share to its inflight limit \cite{jaeger2019,ware2019}. With only three queue sizes, we cannot place the 50\% crossing more precisely than somewhere between 1 and 4 BDP, and we do not measure the inflight mechanism directly.
 
-\textbf{RQ3.} Aggregate goodput barely moved across the three queue sizes, while the split and the delay varied widely. Moving from 0.25 to 4 BDP improved the average split and reduced retransmissions relative to the shallow queue, but added 181.7 ms to P95 excess RTT. The backlog-based delay rose from 1.9 to 147.6 ms, so the deep queue stayed occupied for most of each window. At 1 BDP we saw the fewest TBF drops and the lowest BBR retransmission rate, yet BBR still took 85.0\% of delivered data.
+\textbf{RQ3.} Aggregate goodput barely moved across the three queue sizes, while the split and the delay varied widely. Moving from 0.25 to 4 BDP improved the average split and reduced retransmissions relative to the shallow queue, but added 181.8 ms to P95 excess RTT on the 50 ms path and 34.6 ms on the 10 ms path. The backlog-based delay rose from 1.9 to 147.4 ms and from 0.6 to 24.5 ms, so the deep queue stayed occupied for most of each window. Measured in base RTTs the delay cost was similar on both paths, as expected if both flows fill a queue whose size scales with the BDP. The shallowest queue was costly in a different way on the short path: at 31,250 bytes, or about 21 full-size packets, it made CUBIC retransmit 17.5\% of its segments.
+
+\subsection{Sharing Versus Delay for Users with Different Needs}
+
+The two bulk flows in Part B shared one drop-tail queue, and so would any other traffic crossing the bottleneck in the same direction. The queue size that makes the split between the bulk flows more even therefore also sets the delay for everything else on the link. Whether that is a good trade depends on what each user needs, and the needs below pull in different directions.
+
+\textbf{Interactive traffic.} For voice and video calls, ITU-T G.114 recommends keeping one-way delay below about 150 ms \cite{itu2003g114}. On our 50 ms path, a call packet queued behind the bulk data at 4 BDP would have a one-way delay of roughly 25 ms propagation plus a median 150 ms of queueing, already above that bound before coding and jitter buffering. The 43 ms gap between P50 and P95 would also require a larger jitter buffer. At 0.25 BDP the same packet would see a P95 excess of 11 ms.
+
+\textbf{Short transfers.} A web request needs several round trips for connection setup and slow start, and each of them pays the queueing delay. On the 50 ms path, a transfer that needs five round trips would take about 0.75 s longer at 4 BDP than on an idle path ($5 \times 150$ ms), but almost no longer at 0.25 BDP.
+
+\textbf{Bulk transfers.} For backups or large downloads, completion time follows the goodput share and the delay hardly matters. On the 50 ms path at 0.25 BDP, the CUBIC flow received about 3 Mb/s, so a 1 GB transfer would take about 43 min. At 4 BDP it received about 53 Mb/s, and the same transfer would take about 2.5 min. The user of the BBR flow sees the opposite change, from about 89 to 42 Mb/s.
+
+On a single FIFO queue these needs conflict. The setting that serves interactive users best (0.25 BDP) nearly starves the loss-based flow, and the setting that serves both bulk users (4 BDP) imposes the largest delay on everyone else. The 1 BDP queue is a compromise (P95 excess 43 ms, CUBIC share 15\%) rather than a solution.
+
+The 10 ms path shows that the RTT changes how hard this conflict is. There the 4 BDP queue gave a nearly even split (Jain's index 0.995) for a median of 23 ms of queueing, so a call packet would stay far below the G.114 bound and a five-round-trip transfer would take about 0.11 s longer. On short paths, a buffer of a few BDP can therefore serve both bulk users at a modest cost to interactive ones. Devices, however, size buffers in bytes or packets, not in BDPs. A 2.5 MB buffer, which is 4 BDP on the 50 ms path, can hold 200 ms of data at 100 Mb/s whatever the RTT, and on the 10 ms path it would be 20 BDP, a regime we did not measure. The users cannot choose the outcome themselves: the congestion-control algorithm is set by the sender, often a server, and the buffer size by the device vendor or operator. Flow-queueing active queue management such as FQ-CoDel gives each flow its own short queue \cite{rfc8290}, which addresses both the uneven split and the shared delay; we did not test it.
 
 \subsection{Validity, Limitations, and Generalizability}
 
@@ -247,25 +264,25 @@ Resetting the queues and interleaving conditions within each part reduced differ
 
 Excess-RTT percentiles use successful ICMP replies. Drops can remove probes that encounter a full queue, and ping RTT includes timing effects outside the TBF. The backlog samples corroborate the direction of the delay change, with a different sampling interval and estimand. The 30 s block rule detects large changes between the endpoints of the competition window. It can miss shorter oscillations, and Jain's index computed from mean rates can mask temporary starvation even when the window-average split is close to equal \cite{jaeger2019}.
 
-The 75 runs cover the chosen conditions on one emulated host. With five runs per condition, the exact rank tests have only 252 possible allocations and a minimum two-sided $p$ value of $0.0079$ for untied data. The comparisons were unadjusted for multiplicity and have limited precision for smaller contrasts. Alternating the start order exposed each queue to both launch orders and left a three-to-two imbalance. The first-to-last comparison and the last-120-s analysis support the reported ordering, while simultaneous and differently staggered arrivals could lead to different rates.
+The 180 runs cover the chosen conditions on one emulated host. Part A kept five runs per condition, so its exact rank tests have a minimum two-sided $p$ value of $0.0079$. This limits the CUBIC--Reno comparison, the only Part A contrast whose ranges overlapped. With ten runs per condition and balanced start orders, the Part B comparisons no longer hit that floor, and the extra five runs on the 50 ms path moved the median shares by at most 0.4 percentage points and the median delay percentiles by at most 0.1 ms. The comparisons were unadjusted for multiplicity. The small spread across runs reflects a quiet, emulated path. It shows that the testbed was repeatable, not that real paths with cross traffic would vary as little. Simultaneous or differently staggered arrivals could also lead to different rates.
 
-The findings apply to long-lived Linux BBRv1, CUBIC, and Reno flows on one drop-tail path with fixed capacity and RTT. Injected loss was independent and on the forward path. Deployments with bursty loss, RTT asymmetry, multiple flows, short transfers, or active queue management can produce other results. BBR versions differ in their coexistence behavior as well \cite{sarpkaya2025}.
+The findings apply to long-lived Linux BBRv1, CUBIC, and Reno flows on two drop-tail paths that differed only in base RTT, with a fixed 100 Mb/s capacity. The second path supports the claim that the main effects do not depend on the 50 ms RTT, but it does not cover other bottleneck rates, flows with different RTTs sharing a link, or more than two flows. Injected loss was independent and on the forward path. Deployments with bursty loss, RTT asymmetry, short transfers, or active queue management can produce other results. BBR versions differ in their coexistence behavior as well \cite{sarpkaya2025}.
 
 \subsection{Ethics, Societal Aspects, and Sustainability}
 
 All test transfers and probes stayed within three local namespaces. The isolated setup avoided collecting personal communications and sending bulk test traffic over shared networks. The repository keeps the rejected attempt, the failed validation run, and every condition, so others can check our measurement decisions.
 
-A shared access link can serve bulk transfers and delay-sensitive activities such as calls. In the shallow-queue condition, the same link delivered high aggregate goodput while one of the competing flows received just over 3\% of the payload rate. In the deep condition, sharing improved while the upper tail of delay grew. The equal-throughput reference concerns two sustained flows with equal base RTT, whereas users may have multiple connections and different latency needs.
+As discussed above, the buffer size decides which users of a shared link carry the cost of congestion, and that choice is made by vendors and operators rather than by the users affected. Aggregate goodput, the figure most often reported, was nearly the same in all three competition conditions and would hide this. Equal throughput between two flows is also not the same as fairness between users, who may run several connections and have different latency needs.
 
 The measurements used an existing host and software emulation. Retransmissions add packets without adding goodput, so they increase the resources needed to carry the same data. We measured segment counts, goodput, and delay. Energy per delivered byte would require power measurements and explicit accounting for the test host and network equipment.
 
 \subsection{Implications and Future Work}
 
-The three queue settings differed by only 3 Mb/s in aggregate goodput but by 180 ms in P95 excess RTT, so an evaluation of a deployment should also report per-flow sharing, retransmissions, and delay percentiles. The immediate follow-up is to test intermediate queue sizes between 1 and 4 BDP with more balanced start-order repeats and longer overlaps. This would locate the change in the split and quantify variation under both launch orders. Repeating the comparison on bare-metal Linux with a newer BBR version and an active queue-management configuration would test whether a more even allocation is possible with less delay.
+On the 50 ms path the three queue settings differed by only 3 Mb/s in aggregate goodput but by 180 ms in P95 excess RTT, so an evaluation of a deployment should also report per-flow sharing, retransmissions, and delay percentiles. The immediate follow-up is to test intermediate queue sizes between 1 and 4 BDP to locate where the split crosses 50\%, and fixed byte-sized buffers across several RTTs, which is how devices are configured. Flows with different RTTs sharing one bottleneck and a second bottleneck rate would extend the generality checked here. Repeating the comparison on bare-metal Linux with a newer BBR version and FQ-CoDel would test whether a more even allocation is possible with less delay.
 
 \section{Conclusion}
 
-On the emulated 100 Mb/s, 50 ms path, BBRv1 retained 96.0\% of baseline goodput at 2\% injected loss, while CUBIC and Reno each retained less than 2\%. BBRv1's median share against CUBIC fell from 96.8\% at 0.25 BDP to 43.5\% at 4 BDP. Aggregate goodput increased by only 3.1 Mb/s across those endpoints, while the deepest queue added substantially more tail delay and the shallowest produced the most retransmissions for both flows.
+On emulated 100 Mb/s paths with 50 and 10 ms base RTTs, BBRv1 retained 96.0\% and 99.4\% of baseline goodput at 2\% injected loss, while CUBIC and Reno retained less than 2\% and less than 10\%, in line with the Mathis model's dependence on RTT. BBRv1's median share against CUBIC fell from 96.6\% at 0.25 BDP to 43.9\% at 4 BDP on the 50 ms path and from 98.3\% to 46.5\% on the 10 ms path. Aggregate goodput changed by at most 3.2 Mb/s across those endpoints, while the deepest queue added the most tail delay, about four base RTTs at P95 on both paths, and the shallowest produced the most retransmissions for both flows. A more even split therefore cost interactive users 182 ms of P95 delay on the 50 ms path but 35 ms on the 10 ms path.
 
 \clearpage
 \bibliographystyle{myIEEEtran}
@@ -285,18 +302,22 @@ Archive location & Contents \\
 \texttt{testbed/params.json} & Condition matrix, schedule seed, time limits, sampler intervals, and CPU cutoff. \\
 \texttt{docs/host\_*} & Kernel, processor, congestion-control module, and interface settings. \\
 \texttt{validation/} and \texttt{pilot/} & Preflight checks, initial loss-calibration failure, corrected checks, and pilot traces. \\
-\texttt{runs/schedule.csv} and \texttt{runs/run\_log.csv} & Planned execution order and recorded attempts, including the rejected run. \\
-\texttt{runs/A\_*}, \texttt{runs/B\_*} & Run metadata, iperf3 output, socket and queue samples, ping replies, and CPU measurements. \\
-\texttt{analysis/out/} & Per-run metrics, summaries, tests, share-window checks, and figures. \\
+\texttt{runs/schedule.csv}, \texttt{runs/schedule\_ext.csv} & Planned execution order of the original runs and of the extension. \\
+\texttt{runs/run\_log.csv}, \texttt{runs\_rtt10/run\_log.csv} & Recorded attempts, including the two rejected runs. \\
+\texttt{runs/A\_*}, \texttt{runs/B\_*} & 50 ms path: run metadata, iperf3 output, socket and queue samples, ping replies, and CPU measurements. \\
+\texttt{runs\_rtt10/A\_*}, \texttt{runs\_rtt10/B\_*} & The same for the 10 ms path. \\
+\texttt{analysis/out/}, \texttt{analysis/out\_rtt10/} & Per-run metrics, summaries, tests, share-window and start-order checks, and figures for each path. \\
 \bottomrule
 \end{tabularx}
 
-Use Python 3.10 or later with the packages in \texttt{requirements.txt}. Run the command below from the experiment checkout to recompute the summaries in a separate directory.
+Use Python 3.10 or later with the packages in \texttt{requirements.txt}. Run the commands below from the experiment checkout to recompute the summaries for the two paths.
 
-{\ttfamily python3 analysis/analyze.py --runs runs --out /tmp/ii2202-analysis\par}
+{\ttfamily\small python3 analysis/analyze.py --runs runs --out analysis/out\par
+python3 analysis/analyze.py --runs runs\_rtt10 --out analysis/out\_rtt10 \textbackslash\par
+\hspace*{2em}--rtt-ms 10\par
+python3 analysis/report\_figures.py --tables10 analysis/out\_rtt10\par
+python3 analysis/report\_tables.py\par}
 
-Figures~\ref{fig:loss} and~\ref{fig:competition} are drawn from those tables by \texttt{analysis/report\_figures.py}.
-
-The reanalysis matched all six archived CSV tables numerically and both archived LaTeX summary tables exactly. The condition totals and actual TCP algorithms were cross-checked against the schedule and each run's metadata.
+The last two commands draw Figures~\ref{fig:loss} and~\ref{fig:competition} and write Tables~\ref{tab:loss} and~\ref{tab:comp} from those outputs. The condition totals and actual TCP algorithms were cross-checked against the schedules and each run's metadata.
 
 \end{document}

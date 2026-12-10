@@ -198,3 +198,37 @@ Both scripts tear down and rebuild the testbed themselves (`tb.sh down` + `up`).
 Runs whose directory already has `"status": "ok"` are skipped, so to repeat the
 measurements work in a fresh clone or move `runs/` aside first. Do not run other
 heavy work on the same machine while measuring.
+
+## 8. Extension runs (2026-12-10)
+
+After the mentor review of the report draft (doubts about five runs per condition
+and a single network setup), 105 more runs were made with `sudo python3
+testbed/run.py ext`, from a seeded schedule in `runs/schedule_ext.csv`
+(seed 20261210, `params.json` → `extension`):
+
+| Block | Path | What | Runs | Directory |
+|---|---|---|---|---|
+| B50x | 50 ms | Part B reps 6-10 (n = 10 per queue, start order 5:5) | 15 | `runs/` |
+| B10a | 10 ms | Part B reps 1-5 | 15 | `runs_rtt10/` |
+| A10 | 10 ms | Part A reps 1-5 | 60 | `runs_rtt10/` |
+| B10b | 10 ms | Part B reps 6-10 | 15 | `runs_rtt10/` |
+
+- 10 ms path: only the r0 netem delay differs (10 ms); BDP 125 000 bytes, queues
+  31 250 / 125 000 / 500 000 bytes. Same rate, burst, windows and samplers.
+- Odd reps start BBR first, even reps CUBIC first (as in reps 1-5).
+- One voided attempt: `runs_rtt10/B_q0.25_r4` attempt 1, the host was suspended
+  for 152 s (laptop lid closed). The driver logged it ok; it was found from a gap in
+  the ping timestamps, moved to `runs_rtt10/_failed/B_q0.25_r4_a1` with the reason
+  in `meta.json`, and re-run. No other extension run has a ping gap above 1 s.
+
+Analysis and report outputs:
+
+```bash
+python3 analysis/analyze.py --runs runs --out analysis/out
+python3 analysis/analyze.py --runs runs_rtt10 --out analysis/out_rtt10 --rtt-ms 10
+python3 analysis/report_figures.py --tables10 analysis/out_rtt10   # both figures, two paths
+python3 analysis/report_tables.py                                  # part-a/part-b-table.tex
+```
+
+`analyze.py` now also writes `B_by_order.csv` (Part B medians split by which flow
+started first). Sections 1-6 above describe the original 75 runs.

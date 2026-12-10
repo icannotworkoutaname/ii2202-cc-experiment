@@ -1,0 +1,50 @@
+{
+  "run_id": "B_q0.25_r6",
+  "part": "B",
+  "ccs": "cubic,bbr",
+  "loss_pct": "none",
+  "queue_bdp": "0.25",
+  "rep": "6",
+  "secs": "300",
+  "setup": "rtt10",
+  "block": "B10b",
+  "order": "94",
+  "queue_bytes": 31250,
+  "stagger_s": 5,
+  "attempt": 1,
+  "tb": {
+    "rate": "100mbit",
+    "delay": "10ms",
+    "burst": 4542
+  },
+  "bdp_bytes": 125000,
+  "seed": 2202,
+  "git": {
+    "commit": "aabdc614a96b9f47f1ecf9c617ace7893ea446cd",
+    "dirty": true
+  },
+  "kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "status": "ok",
+  "wall_start": "2026-12-10T09:40:45",
+  "flows": [
+    {
+      "cc": "cubic",
+      "port": 5201,
+      "launch_epoch": 1796892056.747,
+      "iperf_start_epoch": 1796892056,
+      "local_port": 39384,
+      "actual_cc": "cubic"
+    },
+    {
+      "cc": "bbr",
+      "port": 5202,
+      "launch_epoch": 1796892061.749,
+      "iperf_start_epoch": 1796892061,
+      "local_port": 39014,
+      "actual_cc": "bbr"
+    }
+  ],
+  "max_core_busy_pct": 10.2,
+  "errors": [],
+  "wall_end": "2026-12-10T09:46:02"
+}

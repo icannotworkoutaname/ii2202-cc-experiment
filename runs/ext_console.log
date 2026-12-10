@@ -1,0 +1,214 @@
+105 extension runs to do
+[04:31:58] 1/105 B50x rtt50 B_q0.25_r7
+  B_q0.25_r7 attempt 1: ok (317 s, CPU 14.7%) 
+[04:37:15] 2/105 B50x rtt50 B_q4_r8
+  B_q4_r8 attempt 1: ok (317 s, CPU 8.8%) 
+[04:42:33] 3/105 B50x rtt50 B_q1_r10
+  B_q1_r10 attempt 1: ok (317 s, CPU 11.1%) 
+[04:47:50] 4/105 B50x rtt50 B_q1_r6
+  B_q1_r6 attempt 1: ok (317 s, CPU 13.9%) 
+[04:53:06] 5/105 B50x rtt50 B_q0.25_r6
+  B_q0.25_r6 attempt 1: ok (317 s, CPU 8.5%) 
+[04:58:23] 6/105 B50x rtt50 B_q4_r6
+  B_q4_r6 attempt 1: ok (317 s, CPU 14.9%) 
+[05:03:41] 7/105 B50x rtt50 B_q4_r10
+  B_q4_r10 attempt 1: ok (317 s, CPU 9.4%) 
+[05:08:58] 8/105 B50x rtt50 B_q1_r7
+  B_q1_r7 attempt 1: ok (317 s, CPU 9.0%) 
+[05:14:15] 9/105 B50x rtt50 B_q0.25_r8
+  B_q0.25_r8 attempt 1: ok (317 s, CPU 9.4%) 
+[05:19:32] 10/105 B50x rtt50 B_q0.25_r9
+  B_q0.25_r9 attempt 1: ok (317 s, CPU 11.1%) 
+[05:24:49] 11/105 B50x rtt50 B_q4_r7
+  B_q4_r7 attempt 1: ok (317 s, CPU 11.6%) 
+[05:30:06] 12/105 B50x rtt50 B_q1_r8
+  B_q1_r8 attempt 1: ok (317 s, CPU 12.1%) 
+[05:35:23] 13/105 B50x rtt50 B_q0.25_r10
+  B_q0.25_r10 attempt 1: ok (317 s, CPU 10.4%) 
+[05:40:40] 14/105 B50x rtt50 B_q1_r9
+  B_q1_r9 attempt 1: ok (317 s, CPU 11.3%) 
+[05:45:57] 15/105 B50x rtt50 B_q4_r9
+  B_q4_r9 attempt 1: ok (317 s, CPU 8.3%) 
+[05:51:14] 16/105 B10a rtt10 B_q4_r4
+  B_q4_r4 attempt 1: ok (317 s, CPU 11.6%) 
+[05:56:31] 17/105 B10a rtt10 B_q1_r1
+  B_q1_r1 attempt 1: ok (317 s, CPU 18.8%) 
+[06:01:47] 18/105 B10a rtt10 B_q0.25_r4
+  B_q0.25_r4 attempt 1: ok (469 s, CPU 28.0%) 
+[06:09:36] 19/105 B10a rtt10 B_q0.25_r2
+  B_q0.25_r2 attempt 1: ok (317 s, CPU 9.4%) 
+[06:14:53] 20/105 B10a rtt10 B_q1_r5
+  B_q1_r5 attempt 1: ok (317 s, CPU 12.0%) 
+[06:20:10] 21/105 B10a rtt10 B_q1_r2
+  B_q1_r2 attempt 1: ok (317 s, CPU 10.4%) 
+[06:25:27] 22/105 B10a rtt10 B_q0.25_r5
+  B_q0.25_r5 attempt 1: ok (317 s, CPU 10.4%) 
+[06:30:44] 23/105 B10a rtt10 B_q0.25_r1
+  B_q0.25_r1 attempt 1: ok (317 s, CPU 12.0%) 
+[06:36:01] 24/105 B10a rtt10 B_q1_r4
+  B_q1_r4 attempt 1: ok (317 s, CPU 13.1%) 
+[06:41:18] 25/105 B10a rtt10 B_q1_r3
+  B_q1_r3 attempt 1: ok (317 s, CPU 11.1%) 
+[06:46:35] 26/105 B10a rtt10 B_q0.25_r3
+  B_q0.25_r3 attempt 1: ok (317 s, CPU 10.2%) 
+[06:51:51] 27/105 B10a rtt10 B_q4_r3
+  B_q4_r3 attempt 1: ok (317 s, CPU 11.1%) 
+[06:57:08] 28/105 B10a rtt10 B_q4_r2
+  B_q4_r2 attempt 1: ok (317 s, CPU 9.5%) 
+[07:02:25] 29/105 B10a rtt10 B_q4_r5
+  B_q4_r5 attempt 1: ok (317 s, CPU 11.0%) 
+[07:07:42] 30/105 B10a rtt10 B_q4_r1
+  B_q4_r1 attempt 1: ok (317 s, CPU 13.7%) 
+[07:12:59] 31/105 A10 rtt10 A_reno_loss0.1_r2
+  A_reno_loss0.1_r2 attempt 1: ok (132 s, CPU 7.5%) 
+[07:15:11] 32/105 A10 rtt10 A_reno_loss0.5_r2
+  A_reno_loss0.5_r2 attempt 1: ok (132 s, CPU 6.8%) 
+[07:17:23] 33/105 A10 rtt10 A_reno_loss2_r5
+  A_reno_loss2_r5 attempt 1: ok (132 s, CPU 6.9%) 
+[07:19:35] 34/105 A10 rtt10 A_cubic_loss2_r3
+  A_cubic_loss2_r3 attempt 1: ok (132 s, CPU 7.5%) 
+[07:21:47] 35/105 A10 rtt10 A_reno_loss0_r3
+  A_reno_loss0_r3 attempt 1: ok (132 s, CPU 11.7%) 
+[07:23:59] 36/105 A10 rtt10 A_cubic_loss0.5_r4
+  A_cubic_loss0.5_r4 attempt 1: ok (132 s, CPU 6.8%) 
+[07:26:11] 37/105 A10 rtt10 A_bbr_loss0.5_r2
+  A_bbr_loss0.5_r2 attempt 1: ok (132 s, CPU 9.1%) 
+[07:28:23] 38/105 A10 rtt10 A_reno_loss0.1_r1
+  A_reno_loss0.1_r1 attempt 1: ok (132 s, CPU 8.2%) 
+[07:30:34] 39/105 A10 rtt10 A_reno_loss0_r4
+  A_reno_loss0_r4 attempt 1: ok (132 s, CPU 9.2%) 
+[07:32:46] 40/105 A10 rtt10 A_cubic_loss0.5_r5
+  A_cubic_loss0.5_r5 attempt 1: ok (132 s, CPU 6.7%) 
+[07:34:58] 41/105 A10 rtt10 A_cubic_loss0.5_r2
+  A_cubic_loss0.5_r2 attempt 1: ok (132 s, CPU 6.6%) 
+[07:37:10] 42/105 A10 rtt10 A_bbr_loss2_r5
+  A_bbr_loss2_r5 attempt 1: ok (132 s, CPU 6.1%) 
+[07:39:22] 43/105 A10 rtt10 A_reno_loss0.1_r5
+  A_reno_loss0.1_r5 attempt 1: ok (132 s, CPU 7.5%) 
+[07:41:34] 44/105 A10 rtt10 A_cubic_loss2_r5
+  A_cubic_loss2_r5 attempt 1: ok (132 s, CPU 6.7%) 
+[07:43:46] 45/105 A10 rtt10 A_cubic_loss0_r4
+  A_cubic_loss0_r4 attempt 1: ok (132 s, CPU 10.2%) 
+[07:45:58] 46/105 A10 rtt10 A_bbr_loss0.5_r1
+  A_bbr_loss0.5_r1 attempt 1: ok (132 s, CPU 8.2%) 
+[07:48:10] 47/105 A10 rtt10 A_bbr_loss2_r4
+  A_bbr_loss2_r4 attempt 1: ok (132 s, CPU 7.1%) 
+[07:50:22] 48/105 A10 rtt10 A_reno_loss0.1_r4
+  A_reno_loss0.1_r4 attempt 1: ok (132 s, CPU 8.0%) 
+[07:52:34] 49/105 A10 rtt10 A_bbr_loss0_r4
+  A_bbr_loss0_r4 attempt 1: ok (132 s, CPU 8.7%) 
+[07:54:46] 50/105 A10 rtt10 A_bbr_loss0.1_r4
+  A_bbr_loss0.1_r4 attempt 1: ok (132 s, CPU 9.5%) 
+[07:56:57] 51/105 A10 rtt10 A_cubic_loss0.1_r5
+  A_cubic_loss0.1_r5 attempt 1: ok (132 s, CPU 6.7%) 
+[07:59:09] 52/105 A10 rtt10 A_reno_loss0.1_r3
+  A_reno_loss0.1_r3 attempt 1: ok (132 s, CPU 6.2%) 
+[08:01:21] 53/105 A10 rtt10 A_bbr_loss0_r5
+  A_bbr_loss0_r5 attempt 1: ok (132 s, CPU 13.1%) 
+[08:03:33] 54/105 A10 rtt10 A_reno_loss2_r2
+  A_reno_loss2_r2 attempt 1: ok (132 s, CPU 5.8%) 
+[08:05:45] 55/105 A10 rtt10 A_bbr_loss0.1_r1
+  A_bbr_loss0.1_r1 attempt 1: ok (132 s, CPU 8.5%) 
+[08:07:57] 56/105 A10 rtt10 A_cubic_loss2_r1
+  A_cubic_loss2_r1 attempt 1: ok (132 s, CPU 6.6%) 
+[08:10:09] 57/105 A10 rtt10 A_reno_loss0_r2
+  A_reno_loss0_r2 attempt 1: ok (132 s, CPU 10.2%) 
+[08:12:21] 58/105 A10 rtt10 A_cubic_loss0.5_r3
+  A_cubic_loss0.5_r3 attempt 1: ok (132 s, CPU 7.5%) 
+[08:14:33] 59/105 A10 rtt10 A_bbr_loss0.5_r4
+  A_bbr_loss0.5_r4 attempt 1: ok (132 s, CPU 10.1%) 
+[08:16:45] 60/105 A10 rtt10 A_bbr_loss2_r1
+  A_bbr_loss2_r1 attempt 1: ok (132 s, CPU 5.2%) 
+[08:18:57] 61/105 A10 rtt10 A_reno_loss0_r1
+  A_reno_loss0_r1 attempt 1: ok (132 s, CPU 9.0%) 
+[08:21:09] 62/105 A10 rtt10 A_bbr_loss0_r2
+  A_bbr_loss0_r2 attempt 1: ok (132 s, CPU 12.0%) 
+[08:23:21] 63/105 A10 rtt10 A_cubic_loss0.1_r4
+  A_cubic_loss0.1_r4 attempt 1: ok (132 s, CPU 7.2%) 
+[08:25:33] 64/105 A10 rtt10 A_bbr_loss0.1_r5
+  A_bbr_loss0.1_r5 attempt 1: ok (132 s, CPU 7.5%) 
+[08:27:45] 65/105 A10 rtt10 A_bbr_loss2_r2
+  A_bbr_loss2_r2 attempt 1: ok (132 s, CPU 4.3%) 
+[08:29:57] 66/105 A10 rtt10 A_bbr_loss0.1_r2
+  A_bbr_loss0.1_r2 attempt 1: ok (132 s, CPU 10.8%) 
+[08:32:09] 67/105 A10 rtt10 A_reno_loss0_r5
+  A_reno_loss0_r5 attempt 1: ok (132 s, CPU 8.8%) 
+[08:34:20] 68/105 A10 rtt10 A_reno_loss0.5_r1
+  A_reno_loss0.5_r1 attempt 1: ok (132 s, CPU 5.9%) 
+[08:36:32] 69/105 A10 rtt10 A_reno_loss2_r3
+  A_reno_loss2_r3 attempt 1: ok (132 s, CPU 5.7%) 
+[08:38:44] 70/105 A10 rtt10 A_bbr_loss0.1_r3
+  A_bbr_loss0.1_r3 attempt 1: ok (132 s, CPU 9.4%) 
+[08:40:56] 71/105 A10 rtt10 A_bbr_loss0.5_r3
+  A_bbr_loss0.5_r3 attempt 1: ok (132 s, CPU 8.4%) 
+[08:43:08] 72/105 A10 rtt10 A_bbr_loss0.5_r5
+  A_bbr_loss0.5_r5 attempt 1: ok (132 s, CPU 7.1%) 
+[08:45:20] 73/105 A10 rtt10 A_cubic_loss2_r4
+  A_cubic_loss2_r4 attempt 1: ok (132 s, CPU 5.8%) 
+[08:47:32] 74/105 A10 rtt10 A_reno_loss0.5_r4
+  A_reno_loss0.5_r4 attempt 1: ok (132 s, CPU 7.5%) 
+[08:49:44] 75/105 A10 rtt10 A_cubic_loss0_r3
+  A_cubic_loss0_r3 attempt 1: ok (132 s, CPU 8.9%) 
+[08:51:56] 76/105 A10 rtt10 A_bbr_loss0_r3
+  A_bbr_loss0_r3 attempt 1: ok (132 s, CPU 13.0%) 
+[08:54:08] 77/105 A10 rtt10 A_cubic_loss0.1_r1
+  A_cubic_loss0.1_r1 attempt 1: ok (132 s, CPU 7.1%) 
+[08:56:20] 78/105 A10 rtt10 A_reno_loss0.5_r5
+  A_reno_loss0.5_r5 attempt 1: ok (132 s, CPU 4.9%) 
+[08:58:32] 79/105 A10 rtt10 A_reno_loss0.5_r3
+  A_reno_loss0.5_r3 attempt 1: ok (132 s, CPU 7.5%) 
+[09:00:44] 80/105 A10 rtt10 A_cubic_loss0.1_r2
+  A_cubic_loss0.1_r2 attempt 1: ok (132 s, CPU 8.3%) 
+[09:02:55] 81/105 A10 rtt10 A_bbr_loss2_r3
+  A_bbr_loss2_r3 attempt 1: ok (132 s, CPU 6.2%) 
+[09:05:07] 82/105 A10 rtt10 A_cubic_loss0.1_r3
+  A_cubic_loss0.1_r3 attempt 1: ok (132 s, CPU 8.2%) 
+[09:07:19] 83/105 A10 rtt10 A_cubic_loss0_r1
+  A_cubic_loss0_r1 attempt 1: ok (132 s, CPU 8.2%) 
+[09:09:31] 84/105 A10 rtt10 A_reno_loss2_r1
+  A_reno_loss2_r1 attempt 1: ok (132 s, CPU 5.8%) 
+[09:11:43] 85/105 A10 rtt10 A_cubic_loss2_r2
+  A_cubic_loss2_r2 attempt 1: ok (132 s, CPU 6.7%) 
+[09:13:55] 86/105 A10 rtt10 A_reno_loss2_r4
+  A_reno_loss2_r4 attempt 1: ok (132 s, CPU 5.9%) 
+[09:16:07] 87/105 A10 rtt10 A_bbr_loss0_r1
+  A_bbr_loss0_r1 attempt 1: ok (132 s, CPU 8.9%) 
+[09:18:19] 88/105 A10 rtt10 A_cubic_loss0.5_r1
+  A_cubic_loss0.5_r1 attempt 1: ok (132 s, CPU 7.5%) 
+[09:20:31] 89/105 A10 rtt10 A_cubic_loss0_r5
+  A_cubic_loss0_r5 attempt 1: ok (132 s, CPU 11.7%) 
+[09:22:43] 90/105 A10 rtt10 A_cubic_loss0_r2
+  A_cubic_loss0_r2 attempt 1: ok (132 s, CPU 9.8%) 
+[09:24:55] 91/105 B10b rtt10 B_q1_r10
+  B_q1_r10 attempt 1: ok (317 s, CPU 13.0%) 
+[09:30:12] 92/105 B10b rtt10 B_q0.25_r10
+  B_q0.25_r10 attempt 1: ok (317 s, CPU 11.3%) 
+[09:35:28] 93/105 B10b rtt10 B_q0.25_r9
+  B_q0.25_r9 attempt 1: ok (317 s, CPU 10.3%) 
+[09:40:45] 94/105 B10b rtt10 B_q0.25_r6
+  B_q0.25_r6 attempt 1: ok (317 s, CPU 10.2%) 
+[09:46:02] 95/105 B10b rtt10 B_q4_r6
+  B_q4_r6 attempt 1: ok (317 s, CPU 8.7%) 
+[09:51:19] 96/105 B10b rtt10 B_q1_r7
+  B_q1_r7 attempt 1: ok (317 s, CPU 10.2%) 
+[09:56:36] 97/105 B10b rtt10 B_q1_r6
+  B_q1_r6 attempt 1: ok (317 s, CPU 11.5%) 
+[10:01:53] 98/105 B10b rtt10 B_q4_r9
+  B_q4_r9 attempt 1: ok (317 s, CPU 9.3%) 
+[10:07:10] 99/105 B10b rtt10 B_q1_r9
+  B_q1_r9 attempt 1: ok (317 s, CPU 9.5%) 
+[10:12:27] 100/105 B10b rtt10 B_q4_r8
+  B_q4_r8 attempt 1: ok (317 s, CPU 11.0%) 
+[10:17:44] 101/105 B10b rtt10 B_q0.25_r7
+  B_q0.25_r7 attempt 1: ok (317 s, CPU 12.1%) 
+[10:23:01] 102/105 B10b rtt10 B_q1_r8
+  B_q1_r8 attempt 1: ok (317 s, CPU 13.3%) 
+[10:28:18] 103/105 B10b rtt10 B_q0.25_r8
+  B_q0.25_r8 attempt 1: ok (317 s, CPU 10.0%) 
+[10:33:35] 104/105 B10b rtt10 B_q4_r7
+  B_q4_r7 attempt 1: ok (317 s, CPU 11.1%) 
+[10:38:51] 105/105 B10b rtt10 B_q4_r10
+  B_q4_r10 attempt 1: ok (317 s, CPU 9.5%) 
+1 extension runs to do
+[11:00:24] 1/1 B10a rtt10 B_q0.25_r4
+  B_q0.25_r4 attempt 1: ok (317 s, CPU 11.2%) 
