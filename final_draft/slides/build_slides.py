@@ -3,8 +3,9 @@
 
     python3 final_draft/slides/build_slides.py
 
-Charts are inline SVG computed from analysis/out/A_runs.csv and B_runs.csv, so the
-slides always show the same numbers as the report. Style: "Science Presentation"
+Charts are inline SVG computed from analysis/out/ (50 ms path) and analysis/out_rtt10/
+(10 ms path, added after the mentor review on 2026-12-10), so the slides always show
+the same numbers as the report. Style: "Science Presentation"
 aesthetic from the slides skill (Arctic Frost palette, Plus Jakarta Sans).
 Press N during the talk to show the speaker notes.
 """
@@ -18,8 +19,15 @@ REPO = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parent / "ii2202-group5-seminar-slides.html"
 A = pd.read_csv(REPO / "analysis" / "out" / "A_runs.csv")
 B = pd.read_csv(REPO / "analysis" / "out" / "B_runs.csv")
+A10 = pd.read_csv(REPO / "analysis" / "out_rtt10" / "A_runs.csv")
+B10 = pd.read_csv(REPO / "analysis" / "out_rtt10" / "B_runs.csv")
+PATHS_B = [(50, B), (10, B10)]  # (base RTT in ms, Part B runs)
 
 MATHIS_C, MSS_BITS, RTT_S = 0.93, 1448 * 8, 0.050  # same constants as analysis/analyze.py
+
+
+def mathis(loss_pct, rtt_s):
+    return MATHIS_C * MSS_BITS / (rtt_s * math.sqrt(loss_pct / 100)) / 1e6
 SERIES = {  # colour + marker per algorithm, fixed order
     "bbr": ("BBRv1", "var(--c-bbr)", "circle"),
     "cubic": ("CUBIC", "var(--c-cubic)", "square"),
@@ -35,22 +43,26 @@ def marker(kind, x, y, r, color, cls="", extra=""):
     if kind == "square":
         return (f'<rect class="{cls}" x="{x - r:.1f}" y="{y - r:.1f}" width="{2 * r}" height="{2 * r}" '
                 f'fill="{color}" {extra}/>')
+    if kind == "diamond":
+        h = r * 1.25
+        pts = f"{x:.1f},{y - h:.1f} {x + h:.1f},{y:.1f} {x:.1f},{y + h:.1f} {x - h:.1f},{y:.1f}"
+        return f'<polygon class="{cls}" points="{pts}" fill="{color}" {extra}/>'
     h = r * 1.2
     pts = f"{x:.1f},{y - h:.1f} {x - h:.1f},{y + h * 0.8:.1f} {x + h:.1f},{y + h * 0.8:.1f}"
     return f'<polygon class="{cls}" points="{pts}" fill="{color}" {extra}/>'
 
 
-def loss_chart():
-    W, H, l, r, t, b = 660, 330, 62, 14, 12, 50
+def loss_chart(A, rtt_ms, desc):
+    W, H, l, r, t, b = 400, 330, 62, 12, 12, 50
     pw, ph = W - l - r, H - t - b
     losses = sorted(A.loss_pct.unique())
     lo, hi = math.log(1.3), math.log(125)
     X = lambda i, off=0.0: l + (i + 0.5 + off) * pw / len(losses)  # noqa: E731
     Y = lambda v: t + ph * (1 - (math.log(v) - lo) / (hi - lo))  # noqa: E731
-    s = [f'<svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-labelledby="lossTitle lossDesc">',
-         '<title id="lossTitle">Goodput by injected loss</title>',
-         '<desc id="lossDesc">Median goodput of five runs per condition on a log scale. BBRv1 stays near '
-         '90 Mb/s; CUBIC and Reno fall to under 2 Mb/s at 2% loss, slightly above the Mathis reference.</desc>']
+    cid = f"loss{rtt_ms}"
+    s = [f'<svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-labelledby="{cid}T {cid}D">',
+         f'<title id="{cid}T">Goodput by injected loss, {rtt_ms} ms base RTT</title>',
+         f'<desc id="{cid}D">{esc(desc)}</desc>']
     for v in (2, 5, 10, 20, 50, 100):
         y = Y(v)
         s.append(f'<line class="gl" x1="{l}" x2="{W - r}" y1="{y:.1f}" y2="{y:.1f}"/>')
@@ -62,8 +74,7 @@ def loss_chart():
              'text-anchor="middle">Goodput (Mb/s, log scale)</text>')
     # Mathis reference at the category centres
     nz = [i for i, p in enumerate(losses) if p > 0]
-    pts = " ".join(f"{X(i):.1f},{Y(MATHIS_C * MSS_BITS / (RTT_S * math.sqrt(losses[i] / 100)) / 1e6):.1f}"
-                   for i in nz)
+    pts = " ".join(f"{X(i):.1f},{Y(mathis(losses[i], rtt_ms / 1000)):.1f}" for i in nz)
     s.append(f'<polyline class="ref enter-trace" style="--delay:0.9s" pathLength="1" points="{pts}"/>')
     offs = {"bbr": -0.13, "cubic": 0.0, "reno": 0.13}
     for k, (cc, off) in enumerate(offs.items()):
@@ -72,26 +83,26 @@ def loss_chart():
         for i, p in enumerate(losses):
             v = A[(A.cc == cc) & (A.loss_pct == p)].goodput_mbps.sort_values().to_list()
             for j, x in enumerate(v):
-                s.append(marker(kind, X(i, off) + (j - 2) * 2.2, Y(x), 3, color, "run"))
+                s.append(marker(kind, X(i, off) + (j - 2) * 1.8, Y(x), 3, color, "run"))
             meds.append(sorted(v)[len(v) // 2])
         path = " ".join(f"{X(i, off):.1f},{Y(m):.1f}" for i, m in enumerate(meds))
         s.append('<g class="series">')
         s.append(f'<polyline class="med enter-trace" style="--delay:{0.2 + 0.2 * k:.1f}s" pathLength="1" '
                  f'points="{path}" stroke="{color}"/>')
         for i, m in enumerate(meds):
-            s.append(marker(kind, X(i, off), Y(m), 6.5, color, "med-pt enter-pop",
+            s.append(marker(kind, X(i, off), Y(m), 5.5, color, "med-pt enter-pop",
                             f'style="--delay:{0.35 + 0.2 * k + 0.08 * i:.2f}s"'))
         s.append("</g>")
     s.append("</svg>")
     return "\n".join(s)
 
 
-def queue_chart(col, scale, ymax, ticks, color, ylab, fmt, ref=None, title="", desc=""):
+def queue_chart(col, scale, ymax, ticks, color, ylab, fmt, ref=None, title="", desc="", ymin=0):
     W, H, l, r, t, b = 320, 300, 58, 12, 26, 50
     pw, ph = W - l - r, H - t - b
     qs = sorted(B.queue_bdp.unique())
     X = lambda i: l + (i + 0.5) * pw / len(qs)  # noqa: E731
-    Y = lambda v: t + ph * (1 - v / ymax)  # noqa: E731
+    Y = lambda v: t + ph * (1 - (v - ymin) / (ymax - ymin))  # noqa: E731
     cid = col.replace("_", "")
     s = [f'<svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-labelledby="{cid}T {cid}D">',
          f'<title id="{cid}T">{esc(title)}</title><desc id="{cid}D">{esc(desc)}</desc>']
@@ -109,29 +120,45 @@ def queue_chart(col, scale, ymax, ticks, color, ylab, fmt, ref=None, title="", d
     s.append(f'<text class="axis" x="{l + pw / 2:.1f}" y="{H - 6}" text-anchor="middle">Queue size (BDP)</text>')
     s.append(f'<text class="axis" transform="translate(15 {t + ph / 2:.1f}) rotate(-90)" '
              f'text-anchor="middle">{esc(ylab)}</text>')
-    meds = []
-    for i, q in enumerate(qs):
-        v = (B[B.queue_bdp == q][col] * scale).sort_values().to_list()
-        for j, x in enumerate(v):
-            s.append(marker("circle", X(i) + (j - 2) * 2.5, Y(x), 3.2, color, "run"))
-        meds.append(sorted(v)[len(v) // 2])
-    path = " ".join(f"{X(i):.1f},{Y(m):.1f}" for i, m in enumerate(meds))
-    s.append(f'<polyline class="med enter-trace" style="--delay:0.2s" pathLength="1" points="{path}" '
-             f'stroke="{color}"/>')
-    for i, m in enumerate(meds):
-        s.append(marker("circle", X(i), Y(m), 7, color, "med-pt enter-pop", f'style="--delay:{0.3 + 0.15 * i:.2f}s"'))
-        below = ref is not None and ref - 10 < m < ref  # keep the label off the reference line
-        mid = 0 < i < len(meds) - 1 and ref is None     # steep rise after the middle point
-        if below:
-            x, y, anchor = X(i), Y(m) + 24, "middle"
-        elif mid:
-            x, y, anchor = X(i) + 11, Y(m) + 18, "start"
-        else:
-            x, y, anchor = X(i), Y(m) - 13, "middle"
-        s.append(f'<text class="val enter-fade" style="--delay:{0.5 + 0.15 * i:.2f}s; fill:{color}" '
-                 f'x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">{fmt(m)}</text>')
+    # one line per path: 50 ms solid with circles, 10 ms dashed and lighter with diamonds
+    allmeds = []
+    for k, (rtt_ms, Bp) in enumerate(PATHS_B):
+        kind, cls, op = ("circle", "med enter-trace", 1) if k == 0 else ("diamond", "med dash enter-fade", 0.62)
+        meds = []
+        for i, q in enumerate(qs):
+            v = (Bp[Bp.queue_bdp == q][col] * scale).sort_values().to_list()
+            for j, x in enumerate(v):
+                s.append(marker(kind, X(i) + (j - (len(v) - 1) / 2) * 1.4, Y(x), 2.4, color, "run"))
+            meds.append(float(pd.Series(v).median()))
+        allmeds.append(meds)
+        path = " ".join(f"{X(i):.1f},{Y(m):.1f}" for i, m in enumerate(meds))
+        s.append(f'<polyline class="{cls}" style="--delay:{0.2 + 0.3 * k:.1f}s; opacity:{op}" pathLength="1" '
+                 f'points="{path}" stroke="{color}"/>')
+        for i, m in enumerate(meds):
+            s.append(marker(kind, X(i), Y(m), 6.5, color, "med-pt enter-pop",
+                            f'style="--delay:{0.3 + 0.3 * k + 0.12 * i:.2f}s; opacity:{op}"'))
+    # labels: at each queue size the higher path above, the lower below, on the side away from
+    # the lines (the share falls with queue size, the delay rises)
+    side = 1 if ref is not None else -1
+    for i in range(len(qs)):
+        vals = [m[i] for m in allmeds]
+        for k, meds in enumerate(allmeds):
+            top = vals[k] == max(vals)
+            dx = (9 if top else -9) * side
+            y = Y(meds[i]) + (-11 if top else 20)
+            s.append(f'<text class="val enter-fade" style="--delay:{0.6 + 0.1 * i:.2f}s; fill:{color}; '
+                     f'opacity:{1 if k == 0 else 0.7}" x="{X(i) + dx:.1f}" y="{y:.1f}" '
+                     f'text-anchor="{"start" if dx > 0 else "end"}">{fmt(meds[i])}</text>')
     s.append("</svg>")
     return "\n".join(s)
+
+
+def path_legend(color):
+    solid = (f'<svg viewBox="0 0 22 14" aria-hidden="true"><line x1="0" x2="22" y1="7" y2="7" stroke="{color}" '
+             f'stroke-width="2.5"/>{marker("circle", 11, 7, 4.5, color)}</svg>')
+    dash = (f'<svg viewBox="0 0 22 14" aria-hidden="true" style="opacity:.62"><line x1="0" x2="22" y1="7" y2="7" '
+            f'stroke="{color}" stroke-width="2.5" stroke-dasharray="5 3"/>{marker("diamond", 11, 7, 4.2, color)}</svg>')
+    return (f'<ul class="legend" role="list"><li>{solid}50 ms RTT</li><li>{dash}10 ms RTT</li></ul>')
 
 
 # ------------------------------------------------------------------ numbers used in text
@@ -141,16 +168,27 @@ agg = gb.agg_goodput_mbps.median()
 jain = gb.jain.median()
 p95 = gb.excess_rtt_p95.median()
 retain = {cc: med[(cc, 2.0)] / med[(cc, 0.0)] * 100 for cc in SERIES}
+med10 = A10.groupby(["cc", "loss_pct"]).goodput_mbps.median()
+retain10 = {cc: med10[(cc, 2.0)] / med10[(cc, 0.0)] * 100 for cc in SERIES}
+gb10 = B10.groupby("queue_bdp")
+agg10, jain10, p95_10 = gb10.agg_goodput_mbps.median(), gb10.jain.median(), gb10.excess_rtt_p95.median()
+share = gb.bbr_share.median() * 100
+share10 = gb10.bbr_share.median() * 100
+p50, p50_10 = gb.excess_rtt_p50.median(), gb10.excess_rtt_p50.median()
+cubic_mbps = gb.cubic_goodput_mbps.median()
+cubic_retx10 = gb10.cubic_retrans_per_1000.median()
 
 NOTES = [  # written to be spoken: short sentences, mixed with longer ones
     "Hi everyone, we're Group 5. Today we compare three TCP congestion control algorithms: BBRv1, CUBIC, "
-    "and Reno. Everything ran on the real Linux TCP stack, over one emulated network path. We collected the "
-    "data on 23 November.",
+    "and Reno. Everything ran on the real Linux TCP stack, over two emulated network paths. We collected the "
+    "first data on 23 November and added the second path and more repetitions on 10 December, after the "
+    "feedback on our draft.",
 
     "So why look at this? A link can be fully used and still treat flows very differently. We asked two "
     "kinds of questions. First, one flow on its own: what happens when random loss goes up? Second, two "
     "flows sharing a bottleneck: does the queue size change who gets the bandwidth, and what does it cost "
-    "in delay? The path stays the same throughout, 100 Mb/s with a 50 ms round trip. "
+    "in delay? The bottleneck is always 100 Mb/s. The main path has a 50 ms round trip, and we repeated "
+    "everything with 10 ms to see whether the results depend on the path. "
     "Our expectations going in were simple. At 2% loss, BBRv1 should keep at least 90% of its goodput, and "
     "CUBIC and Reno less than half. With two flows, BBRv1's share should drop as the queue gets deeper. "
     "The deepest queue should add the most delay. The shallowest should cause the most retransmissions.",
@@ -163,43 +201,61 @@ NOTES = [  # written to be spoken: short sentences, mixed with longer ones
     "changes how BBR and CUBIC share a link. That's why we vary the queue.",
 
     "Here's the testbed. Three network namespaces on one machine. The router is the bottleneck: a "
-    "100 Mb/s token bucket with a plain drop-tail queue. The 50 ms delay sits on the ACK path. In Part A, "
-    "a separate netem on the sender drops packets at random. "
-    "Part B has two flows, and the second one starts five seconds after the first. For each queue size, "
-    "BBR went first in three runs and CUBIC in two. Every condition got five runs, in shuffled order. "
+    "100 Mb/s token bucket with a plain drop-tail queue. The delay, 50 or 10 ms, sits on the ACK path. "
+    "In Part A, a separate netem on the sender drops packets at random. "
+    "Part B has two flows, and the second one starts five seconds after the first. Part A has five runs "
+    "per condition. Part B has ten per queue size, and BBR goes first in half of them. "
+    "Queue sizes are in BDPs, so they scale with the path: 4 BDP is 2.5 MB at 50 ms but 500 kB at 10 ms. "
     "One caveat: we ran this on WSL2, not on bare metal as we first planned.",
 
     "A word on data quality, because our first check failed. At 0.5% loss we only measured 0.078%. "
     "Once we capped GSO to one segment, it read 0.494%. After that fix, every validation check passed. "
-    "One run hit 100% CPU, so we ran it again. "
+    "Two runs were voided and repeated: one hit 100% CPU, and in another the laptop went to sleep for "
+    "two and a half minutes, which we found from a gap in the ping log. "
     "For the analysis, we skip the start-up and use a fixed window. In Part B, time counts from the first "
     "flow's start, and the window ends at 300 seconds. To check that sharing had settled, we compared the "
     "first and last 30-second blocks. We also redid the key numbers over just the last 120 seconds. Each "
-    "run counts once. The medians and ranges you'll see are over those five runs.",
+    "run counts once, and we report medians over the runs.",
 
-    "First result, one flow at a time. Note the log scale on the y-axis. BBRv1 barely moves. At 2% loss "
-    "it still keeps 96% of its goodput. CUBIC and Reno fall fast. At 2% they keep under 2% of their "
-    "baseline, 1.7 and 1.9 percent. The dotted line is the Mathis prediction, using the constant for "
-    "delayed ACKs. Both sit a little above it. "
-    "One thing we got wrong: we expected the gap between CUBIC and Reno to shrink at high loss. It grew "
-    "instead, from 0.10 to 0.17 Mb/s. Small, but the wrong direction. "
-    "And without injected loss, BBRv1 had the lowest delay: 12.3 ms of P95 excess RTT, against about 48 "
-    "for CUBIC and 47 for Reno. At 2% loss, all three resent about 19 or 20 segments per thousand.",
+    f"First result, one flow at a time. Note the log scale. Left is the 50 ms path, right the 10 ms path. "
+    f"BBRv1 barely moves on either. At 2% loss it keeps {retain['bbr']:.0f}% of its goodput at 50 ms and "
+    f"{retain10['bbr']:.0f}% at 10 ms. CUBIC and Reno fall fast. At 50 ms they keep under 2% of their "
+    f"baseline. At 10 ms they keep about {retain10['cubic']:.0f} and {retain10['reno']:.0f} percent. That "
+    "factor of about five is what the Mathis model predicts, since their throughput goes with one over the "
+    "round-trip time. The dotted lines are those predictions. "
+    "One thing we got wrong: we expected the gap between CUBIC and Reno to shrink at high loss. It didn't, "
+    "on either path. Small, but the wrong direction.",
 
-    "Now two flows, one BBRv1 and one CUBIC. On the left is BBR's share of the goodput. The dashed line "
-    "is an even split. With a shallow queue, a quarter of a BDP, BBR takes almost everything, about 97%. "
-    "At 1 BDP it still has 85%. At 4 BDP it flips. BBR gets 43.5%, so CUBIC now has the bigger part. "
-    "The right chart shows the price. Going from 0.25 to 4 BDP adds about 182 ms to the P95 delay. "
-    "Retransmissions peak in the shallow queue: about 6 per thousand for BBR, 14 for CUBIC. "
-    "All 15 runs passed our stability check, and the pattern holds over the last 120 seconds as well.",
+    f"Now two flows, one BBRv1 and one CUBIC. Solid lines are the 50 ms path, dashed the 10 ms path. On the "
+    f"left is BBR's share of the goodput, and the dashed grey line is an even split. With a shallow queue, a "
+    f"quarter of a BDP, BBR takes almost everything: {share[0.25]:.0f}% and {share10[0.25]:.0f}%. At 4 BDP it "
+    f"flips on both paths, to {share[4.0]:.0f} and {share10[4.0]:.0f}%. So when we measure the queue in BDPs, "
+    f"the split hardly depends on the path. "
+    f"The right chart shows the price. At 4 BDP the P95 delay is {p95[4.0]:.0f} ms on the long path and "
+    f"{p95_10[4.0]:.0f} ms on the short one. That's about four round trips in both cases. "
+    f"Retransmissions peak in the shallow queue. On the short path that queue is only 31 kB, and CUBIC "
+    f"resent {cubic_retx10[0.25] / 10:.1f}% of its segments. "
+    "Which flow started first made almost no difference, about one percentage point.",
 
-    "To wrap up. Within the range we tested, the picture is quite clear. BBRv1 held up under random loss. "
-    "CUBIC and Reno did not. In a shared bottleneck, queue size decided who got the bandwidth. And total "
-    "throughput stayed high the whole time, even when the split was very unequal. So throughput alone "
-    "would have hidden all of this. The deepest queue gave the fairest split, but also the longest delay. "
+    f"Our mentor asked who actually pays for a more even split, so we worked that out. Everything else that "
+    f"crosses the link waits in the same queue. For a video call, ITU-T recommends staying under 150 ms one "
+    f"way. On the 50 ms path at 4 BDP, the queue alone adds a median {p50[4.0]:.0f} ms, so a call is already "
+    f"over budget. A web page that needs five round trips gets about three quarters of a second slower. "
+    f"But for a big download it's the other way round: at the shallow queue the CUBIC user gets about "
+    f"{cubic_mbps[0.25]:.0f} Mb/s, and a gigabyte takes over 40 minutes. At 4 BDP it takes two and a half. "
+    f"On the 10 ms path the same deep queue costs only about {p50_10[4.0]:.0f} ms, which a call can live "
+    "with. So the conflict is worst on long paths. And neither user gets to choose: the server picks the "
+    "algorithm and the vendor picks the buffer. Flow queueing like FQ-CoDel is meant to give both, but we "
+    "haven't tested it.",
+
+    "To wrap up. Within the range we tested, the picture is quite clear, and it held on both paths. BBRv1 "
+    "held up under random loss. CUBIC and Reno did not, and how badly depends on the round-trip time. In a "
+    "shared bottleneck, queue size decided who got the bandwidth, while total throughput stayed high. So "
+    "throughput alone would have hidden all of this. The deepest queue gave the fairest split, but cost "
+    "about four round trips of delay. "
     "For our hypotheses: the retention part of H1 held, H2 held at both ends of the range, and H3's "
-    "delay and retransmission patterns held. What we didn't test is loss and queue size together, or "
-    "exactly where the two shares cross.",
+    "delay and retransmission patterns held. What we didn't test is other bottleneck rates, flows with "
+    "different round-trip times, buffers fixed in bytes, or flow queueing.",
 
     "That's all from us. The appendix of the report points to the raw data and the analysis scripts, if "
     "you'd like to check our numbers. We're happy to take questions. For example, about the losses in "
@@ -240,8 +296,8 @@ slides.append(slide(1, "Title", f'''
     <p class="subtitle enter-fade-up" style="--delay:0.2s">Comparing BBRv1, CUBIC, and Reno on an emulated bottleneck</p>
     <div class="title-stats enter-fade-up" style="--delay:0.35s">
       <div><span class="stat-num">100 Mb/s</span><span class="stat-label">Bottleneck rate</span></div>
-      <div><span class="stat-num">50 ms</span><span class="stat-label">Base round-trip time</span></div>
-      <div><span class="stat-num">75</span><span class="stat-label">Measured runs</span></div>
+      <div><span class="stat-num">50 · 10 ms</span><span class="stat-label">Base round-trip times</span></div>
+      <div><span class="stat-num">180</span><span class="stat-label">Measured runs</span></div>
     </div>
     <p class="presenters enter-fade-up" style="--delay:0.5s">Hongen Wang · Yuanyu Zhang<span class="sep">KTH · Autumn 2026</span></p>''',
     cls="slide-title"))
@@ -260,7 +316,7 @@ slides.append(slide(2, "Research problem", '''
         <p>How does queue size affect BBRv1–CUBIC sharing, aggregate goodput, retransmissions, and delay?</p>
       </article>
     </div>
-    <p class="scope enter-fade-up" style="--delay:0.4s">Scope · One emulated path · Bulk TCP · Drop-tail queue</p>'''))
+    <p class="scope enter-fade-up" style="--delay:0.4s">Scope · Two emulated paths, 50 and 10 ms RTT · Bulk TCP · Drop-tail queue</p>'''))
 
 slides.append(slide(3, "Background", '''
     <p class="label enter-fade-up">Background</p>
@@ -282,24 +338,24 @@ slides.append(slide(4, "Method: testbed", '''
     <div class="topo enter-fade-up" style="--delay:0.2s">
       <div class="node"><strong>Sender</strong><span>iperf3 client(s)</span><em class="tag tag-loss">random loss (Part A)</em></div>
       <div class="link"><span class="data">Data →</span><span class="ack">← ACKs</span></div>
-      <div class="node node-key"><strong>Router</strong><span>100 Mb/s token bucket</span><em class="tag">50 ms delay on ACK path</em></div>
+      <div class="node node-key"><strong>Router</strong><span>100 Mb/s token bucket</span><em class="tag">50 or 10 ms delay on ACK path</em></div>
       <div class="link"><span class="data">Data →</span><span class="ack">← ACKs</span></div>
       <div class="node"><strong>Receiver</strong><span>one server per flow</span></div>
     </div>
     <div class="grid grid-2">
       <article class="card enter-fade-up" style="--delay:0.3s">
-        <p class="card-kicker">Part A · 60 single-flow runs</p>
-        <p>BBRv1, CUBIC, or Reno · 120 s<br>0%, 0.1%, 0.5%, or 2% loss · 1 BDP queue</p></article>
+        <p class="card-kicker">Part A · 60 single-flow runs per path</p>
+        <p>BBRv1, CUBIC, or Reno · 120 s · 5 runs each<br>0%, 0.1%, 0.5%, or 2% loss · 1 BDP queue</p></article>
       <article class="card enter-fade-up" style="--delay:0.4s">
-        <p class="card-kicker">Part B · 15 competition runs</p>
-        <p>BBRv1 + CUBIC · 300 s per flow<br>0.25, 1, or 4 BDP queue · no injected loss</p></article>
+        <p class="card-kicker">Part B · 30 competition runs per path</p>
+        <p>BBRv1 + CUBIC · 300 s per flow · 10 runs each, 5 per start order<br>0.25, 1, or 4 BDP queue · no injected loss</p></article>
     </div>
-    <p class="scope enter-fade-up" style="--delay:0.5s">One bandwidth-delay product (BDP) = 625,000 bytes</p>'''))
+    <p class="scope enter-fade-up" style="--delay:0.5s">One bandwidth-delay product (BDP) = 625,000 bytes at 50 ms · 125,000 bytes at 10 ms</p>'''))
 
 slides.append(slide(5, "Method: analysis", '''
     <p class="label enter-fade-up">Method</p>
     <h2 class="heading enter-fade-up" style="--delay:0.05s">From raw logs to run-level metrics</h2>
-    <p class="lead small-lead enter-fade-up" style="--delay:0.1s">A fixed analysis window after start-up, then five runs per condition.</p>
+    <p class="lead small-lead enter-fade-up" style="--delay:0.1s">A fixed analysis window after start-up, then medians over the runs of each condition.</p>
     <div class="timeline enter-fade-up" style="--delay:0.2s">
       <div class="tl-row"><span class="tl-name">A</span><div class="tl-bar" style="--warm:16.67%"><span class="warm">0–20 s</span><span class="win">20–120 s analysis</span></div></div>
       <div class="tl-row"><span class="tl-name">B</span><div class="tl-bar" style="--warm:20%"><span class="warm">0–60 s</span><span class="win">60–300 s analysis</span></div></div>
@@ -309,71 +365,101 @@ slides.append(slide(5, "Method: analysis", '''
       <article class="card enter-fade-up" style="--delay:0.38s"><p class="card-kicker">TCP socket counters</p><p>Retransmissions per 1,000 outgoing data segments</p></article>
       <article class="card enter-fade-up" style="--delay:0.46s"><p class="card-kicker">Ping and TBF</p><p>P50, P95, and P99 above idle RTT, plus queue backlog</p></article>
     </div>
-    <p class="scope enter-fade-up" style="--delay:0.55s">Validation · 50.30 ms idle RTT · 0.494% measured at 0.5% loss · 75 valid runs</p>'''))
+    <p class="scope enter-fade-up" style="--delay:0.55s">Validation · 0.494% measured at 0.5% loss · 180 valid runs · 2 voided and repeated (CPU spike, host sleep)</p>'''))
 
 slides.append(slide(6, "Results RQ1", f'''
     <p class="label enter-fade-up">Results · RQ1</p>
-    <h2 class="heading enter-fade-up" style="--delay:0.05s">BBRv1 kept {retain["bbr"]:.0f}% of its goodput at 2% loss</h2>
-    <div class="chart-row">
+    <h2 class="heading enter-fade-up" style="--delay:0.05s">BBRv1 shrugged off 2% loss on both paths</h2>
+    {legend(["bbr", "cubic", "reno"], ref=True)}
+    <div class="chart-row two">
       <figure class="chart-fig enter-fade-up" style="--delay:0.1s">
-        {legend(["bbr", "cubic", "reno"], ref=True)}
-        {loss_chart()}
+        <figcaption>50 ms base RTT</figcaption>
+        {loss_chart(A, 50, "Median goodput of five runs on a log scale, 50 ms path. BBRv1 stays near 90 Mb/s; CUBIC and Reno fall to under 2 Mb/s at 2% loss.")}
+      </figure>
+      <figure class="chart-fig enter-fade-up" style="--delay:0.2s">
+        <figcaption>10 ms base RTT</figcaption>
+        {loss_chart(A10, 10, "Median goodput of five runs on a log scale, 10 ms path. BBRv1 stays near 93 Mb/s; CUBIC and Reno fall to about 8 Mb/s at 2% loss.")}
       </figure>
       <div class="side-stats">
-        <p class="side-head enter-fade-up" style="--delay:0.2s">At 2% injected loss</p>
-        <div class="stat enter-fade-up" style="--delay:0.3s; --algo:var(--c-bbr)"><span class="stat-num">{med[("bbr", 2.0)]:.2f}</span><span class="stat-unit">Mb/s</span><span class="stat-label">BBRv1</span></div>
-        <div class="stat enter-fade-up" style="--delay:0.4s; --algo:var(--c-cubic)"><span class="stat-num">{med[("cubic", 2.0)]:.2f}</span><span class="stat-unit">Mb/s</span><span class="stat-label">CUBIC</span></div>
-        <div class="stat enter-fade-up" style="--delay:0.5s; --algo:var(--c-reno)"><span class="stat-num">{med[("reno", 2.0)]:.2f}</span><span class="stat-unit">Mb/s</span><span class="stat-label">Reno</span></div>
+        <p class="side-head enter-fade-up" style="--delay:0.2s">Kept at 2% loss · 50 / 10 ms</p>
+        <div class="stat enter-fade-up" style="--delay:0.3s; --algo:var(--c-bbr)"><span class="stat-num sm">{retain["bbr"]:.0f}% / {retain10["bbr"]:.0f}%</span><span class="stat-label">BBRv1</span></div>
+        <div class="stat enter-fade-up" style="--delay:0.4s; --algo:var(--c-cubic)"><span class="stat-num sm">{retain["cubic"]:.1f}% / {retain10["cubic"]:.1f}%</span><span class="stat-label">CUBIC</span></div>
+        <div class="stat enter-fade-up" style="--delay:0.5s; --algo:var(--c-reno)"><span class="stat-num sm">{retain["reno"]:.1f}% / {retain10["reno"]:.1f}%</span><span class="stat-label">Reno</span></div>
       </div>
     </div>
-    <p class="insight enter-fade-up" style="--delay:0.6s">At 0% injected loss, all three exceeded 93 Mb/s. BBRv1 had the lowest P95 excess RTT.</p>'''))
+    <p class="insight enter-fade-up" style="--delay:0.6s">CUBIC and Reno did about five times better at 10 ms, as the Mathis model predicts from the RTT. BBRv1 hardly changed.</p>'''))
 
 share_fmt = lambda v: f"{v:.1f}%"  # noqa: E731
 slides.append(slide(7, "Results RQ2 and RQ3", f'''
     <p class="label enter-fade-up">Results · RQ2 and RQ3</p>
-    <h2 class="heading enter-fade-up" style="--delay:0.05s">A deeper queue evened the split but added {p95[4.0] - p95[0.25]:.0f}&nbsp;ms of P95 delay</h2>
+    <h2 class="heading enter-fade-up" style="--delay:0.05s">Same split on both paths; the delay scaled with the RTT</h2>
     <div class="chart-row two">
       <figure class="chart-fig enter-fade-up" style="--delay:0.1s">
         <figcaption>BBRv1 share of goodput</figcaption>
         {queue_chart("bbr_share", 100, 110, [0, 25, 50, 75, 100], "var(--c-bbr)", "BBR goodput share (%)",
                      share_fmt, ref=50, title="BBR goodput share by queue size",
-                     desc="Median BBR share falls from 96.8% at 0.25 BDP to 85.0% at 1 BDP and 43.5% at 4 BDP.")}
+                     desc=f"Median BBR share falls from {share[0.25]:.1f}% to {share[4.0]:.1f}% on the 50 ms path and from {share10[0.25]:.1f}% to {share10[4.0]:.1f}% on the 10 ms path.")}
       </figure>
       <figure class="chart-fig enter-fade-up" style="--delay:0.2s">
         <figcaption>P95 excess RTT</figcaption>
         {queue_chart("excess_rtt_p95", 1, 220, [0, 50, 100, 150, 200], "var(--c-delay)", "P95 excess RTT (ms)",
-                     lambda v: f"{v:.1f}", title="P95 excess RTT by queue size",
-                     desc="Median P95 excess RTT rises from 11.0 ms at 0.25 BDP to 42.8 ms at 1 BDP and 192.7 ms at 4 BDP.")}
+                     lambda v: f"{v:.1f}", title="P95 excess RTT by queue size", ymin=-28,
+                     desc=f"Median P95 excess RTT rises from {p95[0.25]:.1f} to {p95[4.0]:.1f} ms on the 50 ms path and from {p95_10[0.25]:.1f} to {p95_10[4.0]:.1f} ms on the 10 ms path.")}
       </figure>
       <div class="side-stats">
-        <div class="stat enter-fade-up" style="--delay:0.3s"><span class="stat-num sm">{agg[0.25]:.1f} → {agg[4.0]:.1f}</span><span class="stat-unit">Mb/s</span><span class="stat-label">Aggregate goodput</span></div>
-        <div class="stat enter-fade-up" style="--delay:0.4s"><span class="stat-num sm">{jain[0.25]:.3f} → {jain[4.0]:.3f}</span><span class="stat-label">Jain’s index</span></div>
-        <div class="stat enter-fade-up" style="--delay:0.5s"><span class="stat-num sm">0.25 BDP</span><span class="stat-label">Most retransmissions, for both flows</span></div>
+        {path_legend("var(--text-muted)")}
+        <div class="stat enter-fade-up" style="--delay:0.3s"><span class="stat-num sm">≈ 4 RTTs</span><span class="stat-label">P95 delay at 4 BDP, on both paths</span></div>
+        <div class="stat enter-fade-up" style="--delay:0.4s"><span class="stat-num sm">≤ {max(agg.max() - agg.min(), agg10.max() - agg10.min()):.1f}</span><span class="stat-unit">Mb/s</span><span class="stat-label">Change in aggregate goodput</span></div>
+        <div class="stat enter-fade-up" style="--delay:0.5s"><span class="stat-num sm">{cubic_retx10[0.25] / 10:.1f}%</span><span class="stat-label">CUBIC segments resent at 0.25 BDP, 10 ms</span></div>
       </div>
     </div>
-    <p class="insight enter-fade-up" style="--delay:0.6s">One BBRv1 flow and one CUBIC flow · five runs per queue · no injected loss</p>'''))
+    <p class="insight enter-fade-up" style="--delay:0.6s">One BBRv1 and one CUBIC flow · ten runs per queue, five per start order · start order changed the share by ≤ 1.2 points</p>'''))
 
-slides.append(slide(8, "Conclusion and future work", f'''
+slides.append(slide(8, "Who pays for an even split", f'''
+    <p class="label enter-fade-up">Discussion · users with different needs</p>
+    <h2 class="heading enter-fade-up" style="--delay:0.05s">An even split is paid for in delay by everyone on the link</h2>
+    <div class="grid grid-3">
+      <article class="card enter-fade-up" style="--delay:0.15s">
+        <p class="card-kicker">Calls and games</p>
+        <p class="big-num">+{p50[4.0]:.0f} ms</p>
+        <p>Median queueing at 4 BDP on the 50 ms path: over the ITU-T G.114 budget of 150 ms one way. Only +{p50_10[4.0]:.0f} ms at 10 ms.</p>
+      </article>
+      <article class="card enter-fade-up" style="--delay:0.25s">
+        <p class="card-kicker">Web pages</p>
+        <p class="big-num">+{5 * p50[4.0] / 1000:.2f} s</p>
+        <p>For a transfer of five round trips at 4 BDP on the 50 ms path. Almost nothing at 0.25 BDP.</p>
+      </article>
+      <article class="card enter-fade-up" style="--delay:0.35s">
+        <p class="card-kicker">Large downloads</p>
+        <p class="big-num">{8000 / cubic_mbps[0.25] / 60:.0f} → {8000 / cubic_mbps[4.0] / 60:.1f} min</p>
+        <p>For 1 GB over the CUBIC flow, from 0.25 to 4 BDP. Here the deep queue is the better one.</p>
+      </article>
+    </div>
+    <p class="callout enter-fade-up" style="--delay:0.45s">One FIFO queue cannot serve all three. Users choose neither the algorithm (the server does) nor the buffer (the vendor does). Flow queueing such as FQ-CoDel targets both problems; we did not test it.</p>'''))
+
+slides.append(slide(9, "Conclusion and future work", f'''
     <p class="label enter-fade-up">Conclusion and future work</p>
     <h2 class="heading enter-fade-up" style="--delay:0.05s">Aggregate goodput barely moved; sharing and delay did</h2>
     <div class="grid grid-2 concl">
       <article class="card enter-fade-up" style="--delay:0.15s">
         <p class="card-kicker">What the experiment showed</p>
         <ul class="bullet-list">
-          <li>BBRv1 kept most of its goodput at 2% random loss. CUBIC and Reno each retained below 2%.</li>
+          <li>BBRv1 kept at least {min(retain["bbr"], retain10["bbr"]):.0f}% of its goodput at 2% random loss. CUBIC and Reno kept under 2% at 50 ms and under 10% at 10 ms.</li>
           <li>At 0.25 BDP, BBRv1 dominated the split and both flows retransmitted most often.</li>
-          <li>At 4 BDP, sharing was more even and P95 excess RTT was {p95[4.0] - p95[0.25]:.1f} ms higher than at 0.25 BDP.</li>
+          <li>At 4 BDP, sharing was close to even on both paths, for about four RTTs of extra P95 delay.</li>
+          <li>Measured in BDPs, the queue size set the split almost independently of the path.</li>
         </ul></article>
       <article class="card enter-fade-up" style="--delay:0.3s">
         <p class="card-kicker">Next experiments</p>
         <ul class="bullet-list">
-          <li>Test intermediate queue sizes with longer overlaps and balanced starts.</li>
-          <li>Compare a newer BBR version and active queue management on bare-metal Linux.</li>
+          <li>Intermediate queue sizes, to find where the shares cross.</li>
+          <li>Buffers fixed in bytes across RTTs, flows with different RTTs, another bottleneck rate.</li>
+          <li>A newer BBR version and FQ-CoDel on bare-metal Linux.</li>
         </ul></article>
     </div>
-    <p class="scope enter-fade-up" style="--delay:0.45s">Scope · BBRv1 · Equal 50 ms base RTTs · One 100 Mb/s drop-tail bottleneck</p>'''))
+    <p class="scope enter-fade-up" style="--delay:0.45s">Scope · BBRv1 · Two 100 Mb/s drop-tail paths, 50 and 10 ms · Equal RTTs within a path</p>'''))
 
-slides.append(slide(9, "Questions", '''
+slides.append(slide(10, "Questions", '''
     <h2 class="closing enter-fade-up">Questions?</h2>
     <p class="presenters enter-fade-up" style="--delay:0.15s">Hongen Wang · Yuanyu Zhang</p>''', cls="slide-closing", center=True))
 
@@ -473,6 +559,9 @@ h3 { font-family: var(--font-display); font-weight: 700; font-size: var(--h3-siz
 .chart .run { opacity: .38; }
 .chart .med { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .chart .med-pt { stroke: var(--surface); stroke-width: 2; }
+.chart .med.dash { stroke-dasharray: .03 .02; }  /* pathLength = 1, so dash lengths are fractions */
+.big-num { font-family: var(--font-display); font-weight: 800; font-size: var(--stat-size) !important;
+  color: var(--text) !important; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .chart .ref, .legend .ref { fill: none; stroke: var(--c-ref); stroke-width: 2.4; stroke-dasharray: .012 .018; stroke-linecap: round; }
 .legend .ref { stroke-dasharray: 1 4; }
 .chart .ref-line { stroke: var(--c-ref); stroke-width: 1.6; stroke-dasharray: 6 5; }

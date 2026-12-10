@@ -422,6 +422,9 @@ h3 { font-family: var(--font-display); font-weight: 700; font-size: var(--h3-siz
 .chart .run { opacity: .38; }
 .chart .med { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .chart .med-pt { stroke: var(--surface); stroke-width: 2; }
+.chart .med.dash { stroke-dasharray: .03 .02; }  /* pathLength = 1, so dash lengths are fractions */
+.big-num { font-family: var(--font-display); font-weight: 800; font-size: var(--stat-size) !important;
+  color: var(--text) !important; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .chart .ref, .legend .ref { fill: none; stroke: var(--c-ref); stroke-width: 2.4; stroke-dasharray: .012 .018; stroke-linecap: round; }
 .legend .ref { stroke-dasharray: 1 4; }
 .chart .ref-line { stroke: var(--c-ref); stroke-width: 1.6; stroke-dasharray: 6 5; }
@@ -478,13 +481,13 @@ body.show-notes .notes { display: block; }
     <p class="subtitle enter-fade-up" style="--delay:0.2s">Comparing BBRv1, CUBIC, and Reno on an emulated bottleneck</p>
     <div class="title-stats enter-fade-up" style="--delay:0.35s">
       <div><span class="stat-num">100 Mb/s</span><span class="stat-label">Bottleneck rate</span></div>
-      <div><span class="stat-num">50 ms</span><span class="stat-label">Base round-trip time</span></div>
-      <div><span class="stat-num">75</span><span class="stat-label">Measured runs</span></div>
+      <div><span class="stat-num">50 · 10 ms</span><span class="stat-label">Base round-trip times</span></div>
+      <div><span class="stat-num">180</span><span class="stat-label">Measured runs</span></div>
     </div>
     <p class="presenters enter-fade-up" style="--delay:0.5s">Hongen Wang · Yuanyu Zhang<span class="sep">KTH · Autumn 2026</span></p>
   </div>
-  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>01 / 09</span></footer>
-  <aside class="notes" aria-label="Speaker notes">Hi everyone, we&#x27;re Group 5. Today we compare three TCP congestion control algorithms: BBRv1, CUBIC, and Reno. Everything ran on the real Linux TCP stack, over one emulated network path. We collected the data on 23 November.</aside>
+  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>01 / 10</span></footer>
+  <aside class="notes" aria-label="Speaker notes">Hi everyone, we&#x27;re Group 5. Today we compare three TCP congestion control algorithms: BBRv1, CUBIC, and Reno. Everything ran on the real Linux TCP stack, over two emulated network paths. We collected the first data on 23 November and added the second path and more repetitions on 10 December, after the feedback on our draft.</aside>
 </section>
 <section class="slide " id="slide-2" role="region" aria-label="Slide 2: Research problem" data-slide-index="1">
   <div class="slide-bg" aria-hidden="true"></div>
@@ -503,10 +506,10 @@ body.show-notes .notes { display: block; }
         <p>How does queue size affect BBRv1–CUBIC sharing, aggregate goodput, retransmissions, and delay?</p>
       </article>
     </div>
-    <p class="scope enter-fade-up" style="--delay:0.4s">Scope · One emulated path · Bulk TCP · Drop-tail queue</p>
+    <p class="scope enter-fade-up" style="--delay:0.4s">Scope · Two emulated paths, 50 and 10 ms RTT · Bulk TCP · Drop-tail queue</p>
   </div>
-  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>02 / 09</span></footer>
-  <aside class="notes" aria-label="Speaker notes">So why look at this? A link can be fully used and still treat flows very differently. We asked two kinds of questions. First, one flow on its own: what happens when random loss goes up? Second, two flows sharing a bottleneck: does the queue size change who gets the bandwidth, and what does it cost in delay? The path stays the same throughout, 100 Mb/s with a 50 ms round trip. Our expectations going in were simple. At 2% loss, BBRv1 should keep at least 90% of its goodput, and CUBIC and Reno less than half. With two flows, BBRv1&#x27;s share should drop as the queue gets deeper. The deepest queue should add the most delay. The shallowest should cause the most retransmissions.</aside>
+  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>02 / 10</span></footer>
+  <aside class="notes" aria-label="Speaker notes">So why look at this? A link can be fully used and still treat flows very differently. We asked two kinds of questions. First, one flow on its own: what happens when random loss goes up? Second, two flows sharing a bottleneck: does the queue size change who gets the bandwidth, and what does it cost in delay? The bottleneck is always 100 Mb/s. The main path has a 50 ms round trip, and we repeated everything with 10 ms to see whether the results depend on the path. Our expectations going in were simple. At 2% loss, BBRv1 should keep at least 90% of its goodput, and CUBIC and Reno less than half. With two flows, BBRv1&#x27;s share should drop as the queue gets deeper. The deepest queue should add the most delay. The shallowest should cause the most retransmissions.</aside>
 </section>
 <section class="slide " id="slide-3" role="region" aria-label="Slide 3: Background" data-slide-index="2">
   <div class="slide-bg" aria-hidden="true"></div>
@@ -524,7 +527,7 @@ body.show-notes .notes { display: block; }
     </div>
     <p class="callout enter-fade-up" style="--delay:0.45s">Prior experiments found that buffer depth changes the BBRv1–CUBIC split <span class="ref-tag">Jaeger et al. (2019)</span></p>
   </div>
-  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>03 / 09</span></footer>
+  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>03 / 10</span></footer>
   <aside class="notes" aria-label="Speaker notes">A bit of background. Reno and CUBIC both treat loss as the signal to slow down. Reno roughly halves its window. CUBIC backs off less and grows back faster. The Mathis model gives a rough prediction for Reno: throughput falls with the square root of the loss rate. And when loss is frequent, CUBIC ends up behaving a lot like Reno. BBRv1 is different. It builds a model of bandwidth and round-trip time instead. It still has to resend lost packets, though. Earlier experiments found that buffer size changes how BBR and CUBIC share a link. That&#x27;s why we vary the queue.</aside>
 </section>
 <section class="slide " id="slide-4" role="region" aria-label="Slide 4: Method: testbed" data-slide-index="3">
@@ -537,22 +540,22 @@ body.show-notes .notes { display: block; }
     <div class="topo enter-fade-up" style="--delay:0.2s">
       <div class="node"><strong>Sender</strong><span>iperf3 client(s)</span><em class="tag tag-loss">random loss (Part A)</em></div>
       <div class="link"><span class="data">Data →</span><span class="ack">← ACKs</span></div>
-      <div class="node node-key"><strong>Router</strong><span>100 Mb/s token bucket</span><em class="tag">50 ms delay on ACK path</em></div>
+      <div class="node node-key"><strong>Router</strong><span>100 Mb/s token bucket</span><em class="tag">50 or 10 ms delay on ACK path</em></div>
       <div class="link"><span class="data">Data →</span><span class="ack">← ACKs</span></div>
       <div class="node"><strong>Receiver</strong><span>one server per flow</span></div>
     </div>
     <div class="grid grid-2">
       <article class="card enter-fade-up" style="--delay:0.3s">
-        <p class="card-kicker">Part A · 60 single-flow runs</p>
-        <p>BBRv1, CUBIC, or Reno · 120 s<br>0%, 0.1%, 0.5%, or 2% loss · 1 BDP queue</p></article>
+        <p class="card-kicker">Part A · 60 single-flow runs per path</p>
+        <p>BBRv1, CUBIC, or Reno · 120 s · 5 runs each<br>0%, 0.1%, 0.5%, or 2% loss · 1 BDP queue</p></article>
       <article class="card enter-fade-up" style="--delay:0.4s">
-        <p class="card-kicker">Part B · 15 competition runs</p>
-        <p>BBRv1 + CUBIC · 300 s per flow<br>0.25, 1, or 4 BDP queue · no injected loss</p></article>
+        <p class="card-kicker">Part B · 30 competition runs per path</p>
+        <p>BBRv1 + CUBIC · 300 s per flow · 10 runs each, 5 per start order<br>0.25, 1, or 4 BDP queue · no injected loss</p></article>
     </div>
-    <p class="scope enter-fade-up" style="--delay:0.5s">One bandwidth-delay product (BDP) = 625,000 bytes</p>
+    <p class="scope enter-fade-up" style="--delay:0.5s">One bandwidth-delay product (BDP) = 625,000 bytes at 50 ms · 125,000 bytes at 10 ms</p>
   </div>
-  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>04 / 09</span></footer>
-  <aside class="notes" aria-label="Speaker notes">Here&#x27;s the testbed. Three network namespaces on one machine. The router is the bottleneck: a 100 Mb/s token bucket with a plain drop-tail queue. The 50 ms delay sits on the ACK path. In Part A, a separate netem on the sender drops packets at random. Part B has two flows, and the second one starts five seconds after the first. For each queue size, BBR went first in three runs and CUBIC in two. Every condition got five runs, in shuffled order. One caveat: we ran this on WSL2, not on bare metal as we first planned.</aside>
+  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>04 / 10</span></footer>
+  <aside class="notes" aria-label="Speaker notes">Here&#x27;s the testbed. Three network namespaces on one machine. The router is the bottleneck: a 100 Mb/s token bucket with a plain drop-tail queue. The delay, 50 or 10 ms, sits on the ACK path. In Part A, a separate netem on the sender drops packets at random. Part B has two flows, and the second one starts five seconds after the first. Part A has five runs per condition. Part B has ten per queue size, and BBR goes first in half of them. Queue sizes are in BDPs, so they scale with the path: 4 BDP is 2.5 MB at 50 ms but 500 kB at 10 ms. One caveat: we ran this on WSL2, not on bare metal as we first planned.</aside>
 </section>
 <section class="slide " id="slide-5" role="region" aria-label="Slide 5: Method: analysis" data-slide-index="4">
   <div class="slide-bg" aria-hidden="true"></div>
@@ -560,7 +563,7 @@ body.show-notes .notes { display: block; }
 
     <p class="label enter-fade-up">Method</p>
     <h2 class="heading enter-fade-up" style="--delay:0.05s">From raw logs to run-level metrics</h2>
-    <p class="lead small-lead enter-fade-up" style="--delay:0.1s">A fixed analysis window after start-up, then five runs per condition.</p>
+    <p class="lead small-lead enter-fade-up" style="--delay:0.1s">A fixed analysis window after start-up, then medians over the runs of each condition.</p>
     <div class="timeline enter-fade-up" style="--delay:0.2s">
       <div class="tl-row"><span class="tl-name">A</span><div class="tl-bar" style="--warm:16.67%"><span class="warm">0–20 s</span><span class="win">20–120 s analysis</span></div></div>
       <div class="tl-row"><span class="tl-name">B</span><div class="tl-bar" style="--warm:20%"><span class="warm">0–60 s</span><span class="win">60–300 s analysis</span></div></div>
@@ -570,148 +573,256 @@ body.show-notes .notes { display: block; }
       <article class="card enter-fade-up" style="--delay:0.38s"><p class="card-kicker">TCP socket counters</p><p>Retransmissions per 1,000 outgoing data segments</p></article>
       <article class="card enter-fade-up" style="--delay:0.46s"><p class="card-kicker">Ping and TBF</p><p>P50, P95, and P99 above idle RTT, plus queue backlog</p></article>
     </div>
-    <p class="scope enter-fade-up" style="--delay:0.55s">Validation · 50.30 ms idle RTT · 0.494% measured at 0.5% loss · 75 valid runs</p>
+    <p class="scope enter-fade-up" style="--delay:0.55s">Validation · 0.494% measured at 0.5% loss · 180 valid runs · 2 voided and repeated (CPU spike, host sleep)</p>
   </div>
-  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>05 / 09</span></footer>
-  <aside class="notes" aria-label="Speaker notes">A word on data quality, because our first check failed. At 0.5% loss we only measured 0.078%. Once we capped GSO to one segment, it read 0.494%. After that fix, every validation check passed. One run hit 100% CPU, so we ran it again. For the analysis, we skip the start-up and use a fixed window. In Part B, time counts from the first flow&#x27;s start, and the window ends at 300 seconds. To check that sharing had settled, we compared the first and last 30-second blocks. We also redid the key numbers over just the last 120 seconds. Each run counts once. The medians and ranges you&#x27;ll see are over those five runs.</aside>
+  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>05 / 10</span></footer>
+  <aside class="notes" aria-label="Speaker notes">A word on data quality, because our first check failed. At 0.5% loss we only measured 0.078%. Once we capped GSO to one segment, it read 0.494%. After that fix, every validation check passed. Two runs were voided and repeated: one hit 100% CPU, and in another the laptop went to sleep for two and a half minutes, which we found from a gap in the ping log. For the analysis, we skip the start-up and use a fixed window. In Part B, time counts from the first flow&#x27;s start, and the window ends at 300 seconds. To check that sharing had settled, we compared the first and last 30-second blocks. We also redid the key numbers over just the last 120 seconds. Each run counts once, and we report medians over the runs.</aside>
 </section>
 <section class="slide " id="slide-6" role="region" aria-label="Slide 6: Results RQ1" data-slide-index="5">
   <div class="slide-bg" aria-hidden="true"></div>
   <div class="slide-content">
 
     <p class="label enter-fade-up">Results · RQ1</p>
-    <h2 class="heading enter-fade-up" style="--delay:0.05s">BBRv1 kept 96% of its goodput at 2% loss</h2>
-    <div class="chart-row">
+    <h2 class="heading enter-fade-up" style="--delay:0.05s">BBRv1 shrugged off 2% loss on both paths</h2>
+    <ul class="legend" role="list"><li><svg viewBox="0 0 18 14" aria-hidden="true"><line x1="0" x2="18" y1="7" y2="7" stroke="var(--c-bbr)" stroke-width="2.5"/><circle class="" cx="9.0" cy="7.0" r="5" fill="var(--c-bbr)" /></svg>BBRv1</li><li><svg viewBox="0 0 18 14" aria-hidden="true"><line x1="0" x2="18" y1="7" y2="7" stroke="var(--c-cubic)" stroke-width="2.5"/><rect class="" x="4.0" y="2.0" width="10" height="10" fill="var(--c-cubic)" /></svg>CUBIC</li><li><svg viewBox="0 0 18 14" aria-hidden="true"><line x1="0" x2="18" y1="7" y2="7" stroke="var(--c-reno)" stroke-width="2.5"/><polygon class="" points="9.0,1.0 3.0,11.8 15.0,11.8" fill="var(--c-reno)" /></svg>Reno</li><li><svg viewBox="0 0 18 14" aria-hidden="true"><line x1="0" x2="18" y1="7" y2="7" class="ref" /></svg>Mathis reference</li></ul>
+    <div class="chart-row two">
       <figure class="chart-fig enter-fade-up" style="--delay:0.1s">
-        <ul class="legend" role="list"><li><svg viewBox="0 0 18 14" aria-hidden="true"><line x1="0" x2="18" y1="7" y2="7" stroke="var(--c-bbr)" stroke-width="2.5"/><circle class="" cx="9.0" cy="7.0" r="5" fill="var(--c-bbr)" /></svg>BBRv1</li><li><svg viewBox="0 0 18 14" aria-hidden="true"><line x1="0" x2="18" y1="7" y2="7" stroke="var(--c-cubic)" stroke-width="2.5"/><rect class="" x="4.0" y="2.0" width="10" height="10" fill="var(--c-cubic)" /></svg>CUBIC</li><li><svg viewBox="0 0 18 14" aria-hidden="true"><line x1="0" x2="18" y1="7" y2="7" stroke="var(--c-reno)" stroke-width="2.5"/><polygon class="" points="9.0,1.0 3.0,11.8 15.0,11.8" fill="var(--c-reno)" /></svg>Reno</li><li><svg viewBox="0 0 18 14" aria-hidden="true"><line x1="0" x2="18" y1="7" y2="7" class="ref" /></svg>Mathis reference</li></ul>
-        <svg class="chart" viewBox="0 0 660 330" role="img" aria-labelledby="lossTitle lossDesc">
-<title id="lossTitle">Goodput by injected loss</title>
-<desc id="lossDesc">Median goodput of five runs per condition on a log scale. BBRv1 stays near 90 Mb/s; CUBIC and Reno fall to under 2 Mb/s at 2% loss, slightly above the Mathis reference.</desc>
-<line class="gl" x1="62" x2="646" y1="254.7" y2="254.7"/>
+        <figcaption>50 ms base RTT</figcaption>
+        <svg class="chart" viewBox="0 0 400 330" role="img" aria-labelledby="loss50T loss50D">
+<title id="loss50T">Goodput by injected loss, 50 ms base RTT</title>
+<desc id="loss50D">Median goodput of five runs on a log scale, 50 ms path. BBRv1 stays near 90 Mb/s; CUBIC and Reno fall to under 2 Mb/s at 2% loss.</desc>
+<line class="gl" x1="62" x2="388" y1="254.7" y2="254.7"/>
 <text class="tick" x="52" y="258.7" text-anchor="end">2</text>
-<line class="gl" x1="62" x2="646" y1="200.9" y2="200.9"/>
+<line class="gl" x1="62" x2="388" y1="200.9" y2="200.9"/>
 <text class="tick" x="52" y="204.9" text-anchor="end">5</text>
-<line class="gl" x1="62" x2="646" y1="160.2" y2="160.2"/>
+<line class="gl" x1="62" x2="388" y1="160.2" y2="160.2"/>
 <text class="tick" x="52" y="164.2" text-anchor="end">10</text>
-<line class="gl" x1="62" x2="646" y1="119.6" y2="119.6"/>
+<line class="gl" x1="62" x2="388" y1="119.6" y2="119.6"/>
 <text class="tick" x="52" y="123.6" text-anchor="end">20</text>
-<line class="gl" x1="62" x2="646" y1="65.8" y2="65.8"/>
+<line class="gl" x1="62" x2="388" y1="65.8" y2="65.8"/>
 <text class="tick" x="52" y="69.8" text-anchor="end">50</text>
-<line class="gl" x1="62" x2="646" y1="25.1" y2="25.1"/>
+<line class="gl" x1="62" x2="388" y1="25.1" y2="25.1"/>
 <text class="tick" x="52" y="29.1" text-anchor="end">100</text>
-<text class="tick" x="135.0" y="302" text-anchor="middle">0%</text>
-<text class="tick" x="281.0" y="302" text-anchor="middle">0.1%</text>
-<text class="tick" x="427.0" y="302" text-anchor="middle">0.5%</text>
-<text class="tick" x="573.0" y="302" text-anchor="middle">2%</text>
-<text class="axis" x="354.0" y="324" text-anchor="middle">Injected random loss</text>
+<text class="tick" x="102.8" y="302" text-anchor="middle">0%</text>
+<text class="tick" x="184.2" y="302" text-anchor="middle">0.1%</text>
+<text class="tick" x="265.8" y="302" text-anchor="middle">0.5%</text>
+<text class="tick" x="347.2" y="302" text-anchor="middle">2%</text>
+<text class="axis" x="225.0" y="324" text-anchor="middle">Injected random loss</text>
 <text class="axis" transform="translate(16 146.0) rotate(-90)" text-anchor="middle">Goodput (Mb/s, log scale)</text>
-<polyline class="ref enter-trace" style="--delay:0.9s" pathLength="1" points="281.0,182.8 427.0,230.0 573.0,270.7"/>
-<circle class="run" cx="111.6" cy="29.1" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="113.8" cy="29.1" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="116.0" cy="29.1" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="118.2" cy="29.1" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="120.4" cy="29.0" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="257.6" cy="30.2" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="259.8" cy="30.0" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="262.0" cy="30.0" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="264.2" cy="30.0" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="266.4" cy="30.0" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="403.6" cy="31.1" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="405.8" cy="30.8" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="408.0" cy="30.8" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="410.2" cy="30.8" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="412.4" cy="30.6" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="549.6" cy="31.6" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="551.8" cy="31.5" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="554.0" cy="31.5" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="556.2" cy="31.5" r="3" fill="var(--c-bbr)" />
-<circle class="run" cx="558.4" cy="31.5" r="3" fill="var(--c-bbr)" />
+<polyline class="ref enter-trace" style="--delay:0.9s" pathLength="1" points="184.2,182.8 265.8,230.0 347.2,270.7"/>
+<circle class="run" cx="88.6" cy="29.1" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="90.4" cy="29.1" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="92.2" cy="29.1" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="94.0" cy="29.1" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="95.8" cy="29.0" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="170.1" cy="30.2" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="171.9" cy="30.0" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="173.7" cy="30.0" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="175.5" cy="30.0" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="177.3" cy="30.0" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="251.6" cy="31.1" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="253.4" cy="30.8" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="255.2" cy="30.8" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="257.0" cy="30.8" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="258.8" cy="30.6" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="333.1" cy="31.6" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="334.9" cy="31.5" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="336.7" cy="31.5" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="338.5" cy="31.5" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="340.3" cy="31.5" r="3" fill="var(--c-bbr)" />
 <g class="series">
-<polyline class="med enter-trace" style="--delay:0.2s" pathLength="1" points="116.0,29.1 262.0,30.0 408.0,30.8 554.0,31.5" stroke="var(--c-bbr)"/>
-<circle class="med-pt enter-pop" cx="116.0" cy="29.1" r="6.5" fill="var(--c-bbr)" style="--delay:0.35s"/>
-<circle class="med-pt enter-pop" cx="262.0" cy="30.0" r="6.5" fill="var(--c-bbr)" style="--delay:0.43s"/>
-<circle class="med-pt enter-pop" cx="408.0" cy="30.8" r="6.5" fill="var(--c-bbr)" style="--delay:0.51s"/>
-<circle class="med-pt enter-pop" cx="554.0" cy="31.5" r="6.5" fill="var(--c-bbr)" style="--delay:0.59s"/>
+<polyline class="med enter-trace" style="--delay:0.2s" pathLength="1" points="92.2,29.1 173.7,30.0 255.2,30.8 336.7,31.5" stroke="var(--c-bbr)"/>
+<circle class="med-pt enter-pop" cx="92.2" cy="29.1" r="5.5" fill="var(--c-bbr)" style="--delay:0.35s"/>
+<circle class="med-pt enter-pop" cx="173.7" cy="30.0" r="5.5" fill="var(--c-bbr)" style="--delay:0.43s"/>
+<circle class="med-pt enter-pop" cx="255.2" cy="30.8" r="5.5" fill="var(--c-bbr)" style="--delay:0.51s"/>
+<circle class="med-pt enter-pop" cx="336.7" cy="31.5" r="5.5" fill="var(--c-bbr)" style="--delay:0.59s"/>
 </g>
-<rect class="run" x="127.6" y="24.9" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="129.8" y="24.9" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="132.0" y="24.9" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="134.2" y="24.9" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="136.4" y="24.8" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="273.6" y="167.2" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="275.8" y="163.9" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="278.0" y="163.9" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="280.2" y="161.7" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="282.4" y="160.1" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="419.6" y="221.2" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="421.8" y="218.3" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="424.0" y="215.4" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="426.2" y="215.3" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="428.4" y="211.1" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="565.6" y="267.4" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="567.8" y="263.1" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="570.0" y="263.1" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="572.2" y="259.5" width="6" height="6" fill="var(--c-cubic)" />
-<rect class="run" x="574.4" y="259.2" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="96.2" y="24.9" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="98.0" y="24.9" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="99.8" y="24.9" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="101.5" y="24.9" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="103.3" y="24.8" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="177.7" y="167.2" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="179.4" y="163.9" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="181.2" y="163.9" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="183.1" y="161.7" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="184.8" y="160.1" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="259.1" y="221.2" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="260.9" y="218.3" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="262.8" y="215.4" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="264.6" y="215.3" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="266.4" y="211.1" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="340.6" y="267.4" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="342.4" y="263.1" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="344.2" y="263.1" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="346.1" y="259.5" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="347.9" y="259.2" width="6" height="6" fill="var(--c-cubic)" />
 <g class="series">
-<polyline class="med enter-trace" style="--delay:0.4s" pathLength="1" points="135.0,27.9 281.0,166.9 427.0,218.4 573.0,266.1" stroke="var(--c-cubic)"/>
-<rect class="med-pt enter-pop" x="128.5" y="21.4" width="13.0" height="13.0" fill="var(--c-cubic)" style="--delay:0.55s"/>
-<rect class="med-pt enter-pop" x="274.5" y="160.4" width="13.0" height="13.0" fill="var(--c-cubic)" style="--delay:0.63s"/>
-<rect class="med-pt enter-pop" x="420.5" y="211.9" width="13.0" height="13.0" fill="var(--c-cubic)" style="--delay:0.71s"/>
-<rect class="med-pt enter-pop" x="566.5" y="259.6" width="13.0" height="13.0" fill="var(--c-cubic)" style="--delay:0.79s"/>
+<polyline class="med enter-trace" style="--delay:0.4s" pathLength="1" points="102.8,27.9 184.2,166.9 265.8,218.4 347.2,266.1" stroke="var(--c-cubic)"/>
+<rect class="med-pt enter-pop" x="97.2" y="22.4" width="11.0" height="11.0" fill="var(--c-cubic)" style="--delay:0.55s"/>
+<rect class="med-pt enter-pop" x="178.8" y="161.4" width="11.0" height="11.0" fill="var(--c-cubic)" style="--delay:0.63s"/>
+<rect class="med-pt enter-pop" x="260.2" y="212.9" width="11.0" height="11.0" fill="var(--c-cubic)" style="--delay:0.71s"/>
+<rect class="med-pt enter-pop" x="341.8" y="260.6" width="11.0" height="11.0" fill="var(--c-cubic)" style="--delay:0.79s"/>
 </g>
-<polygon class="run" points="149.6,24.3 146.0,30.8 153.2,30.8" fill="var(--c-reno)" />
-<polygon class="run" points="151.8,24.3 148.2,30.8 155.4,30.8" fill="var(--c-reno)" />
-<polygon class="run" points="154.0,24.3 150.4,30.8 157.6,30.8" fill="var(--c-reno)" />
-<polygon class="run" points="156.2,24.3 152.6,30.8 159.8,30.8" fill="var(--c-reno)" />
-<polygon class="run" points="158.4,24.3 154.8,30.7 162.0,30.7" fill="var(--c-reno)" />
-<polygon class="run" points="295.6,165.0 292.0,171.5 299.2,171.5" fill="var(--c-reno)" />
-<polygon class="run" points="297.8,164.5 294.2,171.0 301.4,171.0" fill="var(--c-reno)" />
-<polygon class="run" points="300.0,162.6 296.4,169.1 303.6,169.1" fill="var(--c-reno)" />
-<polygon class="run" points="302.2,155.4 298.6,161.9 305.8,161.9" fill="var(--c-reno)" />
-<polygon class="run" points="304.4,152.8 300.8,159.2 308.0,159.2" fill="var(--c-reno)" />
-<polygon class="run" points="441.6,215.3 438.0,221.8 445.2,221.8" fill="var(--c-reno)" />
-<polygon class="run" points="443.8,215.0 440.2,221.5 447.4,221.5" fill="var(--c-reno)" />
-<polygon class="run" points="446.0,214.7 442.4,221.1 449.6,221.1" fill="var(--c-reno)" />
-<polygon class="run" points="448.2,212.4 444.6,218.9 451.8,218.9" fill="var(--c-reno)" />
-<polygon class="run" points="450.4,207.6 446.8,214.1 454.0,214.1" fill="var(--c-reno)" />
-<polygon class="run" points="587.6,257.9 584.0,264.3 591.2,264.3" fill="var(--c-reno)" />
-<polygon class="run" points="589.8,257.5 586.2,264.0 593.4,264.0" fill="var(--c-reno)" />
-<polygon class="run" points="592.0,256.8 588.4,263.3 595.6,263.3" fill="var(--c-reno)" />
-<polygon class="run" points="594.2,255.2 590.6,261.7 597.8,261.7" fill="var(--c-reno)" />
-<polygon class="run" points="596.4,254.8 592.8,261.3 600.0,261.3" fill="var(--c-reno)" />
+<polygon class="run" points="109.7,24.3 106.1,30.8 113.3,30.8" fill="var(--c-reno)" />
+<polygon class="run" points="111.5,24.3 107.9,30.8 115.1,30.8" fill="var(--c-reno)" />
+<polygon class="run" points="113.3,24.3 109.7,30.8 116.9,30.8" fill="var(--c-reno)" />
+<polygon class="run" points="115.1,24.3 111.5,30.8 118.7,30.8" fill="var(--c-reno)" />
+<polygon class="run" points="116.9,24.3 113.3,30.7 120.5,30.7" fill="var(--c-reno)" />
+<polygon class="run" points="191.2,165.0 187.6,171.5 194.8,171.5" fill="var(--c-reno)" />
+<polygon class="run" points="193.0,164.5 189.4,171.0 196.6,171.0" fill="var(--c-reno)" />
+<polygon class="run" points="194.8,162.6 191.2,169.1 198.4,169.1" fill="var(--c-reno)" />
+<polygon class="run" points="196.6,155.4 193.0,161.9 200.2,161.9" fill="var(--c-reno)" />
+<polygon class="run" points="198.4,152.8 194.8,159.2 202.0,159.2" fill="var(--c-reno)" />
+<polygon class="run" points="272.7,215.3 269.1,221.8 276.3,221.8" fill="var(--c-reno)" />
+<polygon class="run" points="274.5,215.0 270.9,221.5 278.1,221.5" fill="var(--c-reno)" />
+<polygon class="run" points="276.3,214.7 272.7,221.1 279.9,221.1" fill="var(--c-reno)" />
+<polygon class="run" points="278.1,212.4 274.5,218.9 281.7,218.9" fill="var(--c-reno)" />
+<polygon class="run" points="279.9,207.6 276.3,214.1 283.5,214.1" fill="var(--c-reno)" />
+<polygon class="run" points="354.2,257.9 350.6,264.3 357.8,264.3" fill="var(--c-reno)" />
+<polygon class="run" points="356.0,257.5 352.4,264.0 359.6,264.0" fill="var(--c-reno)" />
+<polygon class="run" points="357.8,256.8 354.2,263.3 361.4,263.3" fill="var(--c-reno)" />
+<polygon class="run" points="359.6,255.2 356.0,261.7 363.2,261.7" fill="var(--c-reno)" />
+<polygon class="run" points="361.4,254.8 357.8,261.3 365.0,261.3" fill="var(--c-reno)" />
 <g class="series">
-<polyline class="med enter-trace" style="--delay:0.6s" pathLength="1" points="154.0,27.9 300.0,166.2 446.0,218.3 592.0,260.4" stroke="var(--c-reno)"/>
-<polygon class="med-pt enter-pop" points="154.0,20.1 146.2,34.1 161.8,34.1" fill="var(--c-reno)" style="--delay:0.75s"/>
-<polygon class="med-pt enter-pop" points="300.0,158.4 292.2,172.5 307.8,172.5" fill="var(--c-reno)" style="--delay:0.83s"/>
-<polygon class="med-pt enter-pop" points="446.0,210.5 438.2,224.5 453.8,224.5" fill="var(--c-reno)" style="--delay:0.91s"/>
-<polygon class="med-pt enter-pop" points="592.0,252.6 584.2,266.7 599.8,266.7" fill="var(--c-reno)" style="--delay:0.99s"/>
+<polyline class="med enter-trace" style="--delay:0.6s" pathLength="1" points="113.3,27.9 194.8,166.2 276.3,218.3 357.8,260.4" stroke="var(--c-reno)"/>
+<polygon class="med-pt enter-pop" points="113.3,21.3 106.7,33.2 119.9,33.2" fill="var(--c-reno)" style="--delay:0.75s"/>
+<polygon class="med-pt enter-pop" points="194.8,159.6 188.2,171.5 201.4,171.5" fill="var(--c-reno)" style="--delay:0.83s"/>
+<polygon class="med-pt enter-pop" points="276.3,211.7 269.7,223.5 282.9,223.5" fill="var(--c-reno)" style="--delay:0.91s"/>
+<polygon class="med-pt enter-pop" points="357.8,253.8 351.2,265.7 364.4,265.7" fill="var(--c-reno)" style="--delay:0.99s"/>
+</g>
+</svg>
+      </figure>
+      <figure class="chart-fig enter-fade-up" style="--delay:0.2s">
+        <figcaption>10 ms base RTT</figcaption>
+        <svg class="chart" viewBox="0 0 400 330" role="img" aria-labelledby="loss10T loss10D">
+<title id="loss10T">Goodput by injected loss, 10 ms base RTT</title>
+<desc id="loss10D">Median goodput of five runs on a log scale, 10 ms path. BBRv1 stays near 93 Mb/s; CUBIC and Reno fall to about 8 Mb/s at 2% loss.</desc>
+<line class="gl" x1="62" x2="388" y1="254.7" y2="254.7"/>
+<text class="tick" x="52" y="258.7" text-anchor="end">2</text>
+<line class="gl" x1="62" x2="388" y1="200.9" y2="200.9"/>
+<text class="tick" x="52" y="204.9" text-anchor="end">5</text>
+<line class="gl" x1="62" x2="388" y1="160.2" y2="160.2"/>
+<text class="tick" x="52" y="164.2" text-anchor="end">10</text>
+<line class="gl" x1="62" x2="388" y1="119.6" y2="119.6"/>
+<text class="tick" x="52" y="123.6" text-anchor="end">20</text>
+<line class="gl" x1="62" x2="388" y1="65.8" y2="65.8"/>
+<text class="tick" x="52" y="69.8" text-anchor="end">50</text>
+<line class="gl" x1="62" x2="388" y1="25.1" y2="25.1"/>
+<text class="tick" x="52" y="29.1" text-anchor="end">100</text>
+<text class="tick" x="102.8" y="302" text-anchor="middle">0%</text>
+<text class="tick" x="184.2" y="302" text-anchor="middle">0.1%</text>
+<text class="tick" x="265.8" y="302" text-anchor="middle">0.5%</text>
+<text class="tick" x="347.2" y="302" text-anchor="middle">2%</text>
+<text class="axis" x="225.0" y="324" text-anchor="middle">Injected random loss</text>
+<text class="axis" transform="translate(16 146.0) rotate(-90)" text-anchor="middle">Goodput (Mb/s, log scale)</text>
+<polyline class="ref enter-trace" style="--delay:0.9s" pathLength="1" points="184.2,88.3 265.8,135.5 347.2,176.2"/>
+<circle class="run" cx="88.6" cy="29.3" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="90.4" cy="29.2" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="92.2" cy="29.1" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="94.0" cy="29.1" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="95.8" cy="29.0" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="170.1" cy="29.2" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="171.9" cy="29.2" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="173.7" cy="29.1" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="175.5" cy="29.1" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="177.3" cy="29.0" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="251.6" cy="29.3" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="253.4" cy="29.3" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="255.2" cy="29.3" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="257.0" cy="29.2" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="258.8" cy="29.1" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="333.1" cy="29.9" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="334.9" cy="29.6" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="336.7" cy="29.4" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="338.5" cy="29.4" r="3" fill="var(--c-bbr)" />
+<circle class="run" cx="340.3" cy="29.4" r="3" fill="var(--c-bbr)" />
+<g class="series">
+<polyline class="med enter-trace" style="--delay:0.2s" pathLength="1" points="92.2,29.1 173.7,29.1 255.2,29.3 336.7,29.4" stroke="var(--c-bbr)"/>
+<circle class="med-pt enter-pop" cx="92.2" cy="29.1" r="5.5" fill="var(--c-bbr)" style="--delay:0.35s"/>
+<circle class="med-pt enter-pop" cx="173.7" cy="29.1" r="5.5" fill="var(--c-bbr)" style="--delay:0.43s"/>
+<circle class="med-pt enter-pop" cx="255.2" cy="29.3" r="5.5" fill="var(--c-bbr)" style="--delay:0.51s"/>
+<circle class="med-pt enter-pop" cx="336.7" cy="29.4" r="5.5" fill="var(--c-bbr)" style="--delay:0.59s"/>
+</g>
+<rect class="run" x="96.2" y="25.1" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="98.0" y="25.1" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="99.8" y="25.1" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="101.5" y="25.1" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="103.3" y="25.0" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="177.7" y="73.0" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="179.4" y="71.5" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="181.2" y="71.2" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="183.1" y="70.8" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="184.8" y="70.3" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="259.1" y="127.2" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="260.9" y="126.7" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="262.8" y="126.5" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="264.6" y="126.3" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="266.4" y="123.9" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="340.6" y="174.6" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="342.4" y="173.7" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="344.2" y="172.9" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="346.1" y="172.2" width="6" height="6" fill="var(--c-cubic)" />
+<rect class="run" x="347.9" y="171.4" width="6" height="6" fill="var(--c-cubic)" />
+<g class="series">
+<polyline class="med enter-trace" style="--delay:0.4s" pathLength="1" points="102.8,28.1 184.2,74.2 265.8,129.5 347.2,175.9" stroke="var(--c-cubic)"/>
+<rect class="med-pt enter-pop" x="97.2" y="22.6" width="11.0" height="11.0" fill="var(--c-cubic)" style="--delay:0.55s"/>
+<rect class="med-pt enter-pop" x="178.8" y="68.7" width="11.0" height="11.0" fill="var(--c-cubic)" style="--delay:0.63s"/>
+<rect class="med-pt enter-pop" x="260.2" y="124.0" width="11.0" height="11.0" fill="var(--c-cubic)" style="--delay:0.71s"/>
+<rect class="med-pt enter-pop" x="341.8" y="170.4" width="11.0" height="11.0" fill="var(--c-cubic)" style="--delay:0.79s"/>
+</g>
+<polygon class="run" points="109.7,24.6 106.1,31.1 113.3,31.1" fill="var(--c-reno)" />
+<polygon class="run" points="111.5,24.6 107.9,31.1 115.1,31.1" fill="var(--c-reno)" />
+<polygon class="run" points="113.3,24.6 109.7,31.1 116.9,31.1" fill="var(--c-reno)" />
+<polygon class="run" points="115.1,24.5 111.5,31.0 118.7,31.0" fill="var(--c-reno)" />
+<polygon class="run" points="116.9,24.5 113.3,31.0 120.5,31.0" fill="var(--c-reno)" />
+<polygon class="run" points="191.2,72.3 187.6,78.8 194.8,78.8" fill="var(--c-reno)" />
+<polygon class="run" points="193.0,71.5 189.4,78.0 196.6,78.0" fill="var(--c-reno)" />
+<polygon class="run" points="194.8,69.0 191.2,75.5 198.4,75.5" fill="var(--c-reno)" />
+<polygon class="run" points="196.6,67.9 193.0,74.4 200.2,74.4" fill="var(--c-reno)" />
+<polygon class="run" points="198.4,66.0 194.8,72.5 202.0,72.5" fill="var(--c-reno)" />
+<polygon class="run" points="272.7,120.6 269.1,127.1 276.3,127.1" fill="var(--c-reno)" />
+<polygon class="run" points="274.5,118.7 270.9,125.2 278.1,125.2" fill="var(--c-reno)" />
+<polygon class="run" points="276.3,118.4 272.7,124.9 279.9,124.9" fill="var(--c-reno)" />
+<polygon class="run" points="278.1,118.1 274.5,124.6 281.7,124.6" fill="var(--c-reno)" />
+<polygon class="run" points="279.9,117.8 276.3,124.3 283.5,124.3" fill="var(--c-reno)" />
+<polygon class="run" points="354.2,164.8 350.6,171.3 357.8,171.3" fill="var(--c-reno)" />
+<polygon class="run" points="356.0,164.0 352.4,170.4 359.6,170.4" fill="var(--c-reno)" />
+<polygon class="run" points="357.8,164.0 354.2,170.4 361.4,170.4" fill="var(--c-reno)" />
+<polygon class="run" points="359.6,163.9 356.0,170.4 363.2,170.4" fill="var(--c-reno)" />
+<polygon class="run" points="361.4,163.6 357.8,170.1 365.0,170.1" fill="var(--c-reno)" />
+<g class="series">
+<polyline class="med enter-trace" style="--delay:0.6s" pathLength="1" points="113.3,28.2 194.8,72.6 276.3,122.0 357.8,167.6" stroke="var(--c-reno)"/>
+<polygon class="med-pt enter-pop" points="113.3,21.6 106.7,33.5 119.9,33.5" fill="var(--c-reno)" style="--delay:0.75s"/>
+<polygon class="med-pt enter-pop" points="194.8,66.0 188.2,77.9 201.4,77.9" fill="var(--c-reno)" style="--delay:0.83s"/>
+<polygon class="med-pt enter-pop" points="276.3,115.4 269.7,127.3 282.9,127.3" fill="var(--c-reno)" style="--delay:0.91s"/>
+<polygon class="med-pt enter-pop" points="357.8,161.0 351.2,172.8 364.4,172.8" fill="var(--c-reno)" style="--delay:0.99s"/>
 </g>
 </svg>
       </figure>
       <div class="side-stats">
-        <p class="side-head enter-fade-up" style="--delay:0.2s">At 2% injected loss</p>
-        <div class="stat enter-fade-up" style="--delay:0.3s; --algo:var(--c-bbr)"><span class="stat-num">89.60</span><span class="stat-unit">Mb/s</span><span class="stat-label">BBRv1</span></div>
-        <div class="stat enter-fade-up" style="--delay:0.4s; --algo:var(--c-cubic)"><span class="stat-num">1.65</span><span class="stat-unit">Mb/s</span><span class="stat-label">CUBIC</span></div>
-        <div class="stat enter-fade-up" style="--delay:0.5s; --algo:var(--c-reno)"><span class="stat-num">1.81</span><span class="stat-unit">Mb/s</span><span class="stat-label">Reno</span></div>
+        <p class="side-head enter-fade-up" style="--delay:0.2s">Kept at 2% loss · 50 / 10 ms</p>
+        <div class="stat enter-fade-up" style="--delay:0.3s; --algo:var(--c-bbr)"><span class="stat-num sm">96% / 99%</span><span class="stat-label">BBRv1</span></div>
+        <div class="stat enter-fade-up" style="--delay:0.4s; --algo:var(--c-cubic)"><span class="stat-num sm">1.7% / 8.1%</span><span class="stat-label">CUBIC</span></div>
+        <div class="stat enter-fade-up" style="--delay:0.5s; --algo:var(--c-reno)"><span class="stat-num sm">1.9% / 9.3%</span><span class="stat-label">Reno</span></div>
       </div>
     </div>
-    <p class="insight enter-fade-up" style="--delay:0.6s">At 0% injected loss, all three exceeded 93 Mb/s. BBRv1 had the lowest P95 excess RTT.</p>
+    <p class="insight enter-fade-up" style="--delay:0.6s">CUBIC and Reno did about five times better at 10 ms, as the Mathis model predicts from the RTT. BBRv1 hardly changed.</p>
   </div>
-  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>06 / 09</span></footer>
-  <aside class="notes" aria-label="Speaker notes">First result, one flow at a time. Note the log scale on the y-axis. BBRv1 barely moves. At 2% loss it still keeps 96% of its goodput. CUBIC and Reno fall fast. At 2% they keep under 2% of their baseline, 1.7 and 1.9 percent. The dotted line is the Mathis prediction, using the constant for delayed ACKs. Both sit a little above it. One thing we got wrong: we expected the gap between CUBIC and Reno to shrink at high loss. It grew instead, from 0.10 to 0.17 Mb/s. Small, but the wrong direction. And without injected loss, BBRv1 had the lowest delay: 12.3 ms of P95 excess RTT, against about 48 for CUBIC and 47 for Reno. At 2% loss, all three resent about 19 or 20 segments per thousand.</aside>
+  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>06 / 10</span></footer>
+  <aside class="notes" aria-label="Speaker notes">First result, one flow at a time. Note the log scale. Left is the 50 ms path, right the 10 ms path. BBRv1 barely moves on either. At 2% loss it keeps 96% of its goodput at 50 ms and 99% at 10 ms. CUBIC and Reno fall fast. At 50 ms they keep under 2% of their baseline. At 10 ms they keep about 8 and 9 percent. That factor of about five is what the Mathis model predicts, since their throughput goes with one over the round-trip time. The dotted lines are those predictions. One thing we got wrong: we expected the gap between CUBIC and Reno to shrink at high loss. It didn&#x27;t, on either path. Small, but the wrong direction.</aside>
 </section>
 <section class="slide " id="slide-7" role="region" aria-label="Slide 7: Results RQ2 and RQ3" data-slide-index="6">
   <div class="slide-bg" aria-hidden="true"></div>
   <div class="slide-content">
 
     <p class="label enter-fade-up">Results · RQ2 and RQ3</p>
-    <h2 class="heading enter-fade-up" style="--delay:0.05s">A deeper queue evened the split but added 182&nbsp;ms of P95 delay</h2>
+    <h2 class="heading enter-fade-up" style="--delay:0.05s">Same split on both paths; the delay scaled with the RTT</h2>
     <div class="chart-row two">
       <figure class="chart-fig enter-fade-up" style="--delay:0.1s">
         <figcaption>BBRv1 share of goodput</figcaption>
         <svg class="chart" viewBox="0 0 320 300" role="img" aria-labelledby="bbrshareT bbrshareD">
-<title id="bbrshareT">BBR goodput share by queue size</title><desc id="bbrshareD">Median BBR share falls from 96.8% at 0.25 BDP to 85.0% at 1 BDP and 43.5% at 4 BDP.</desc>
+<title id="bbrshareT">BBR goodput share by queue size</title><desc id="bbrshareD">Median BBR share falls from 96.6% to 43.9% on the 50 ms path and from 98.3% to 46.5% on the 10 ms path.</desc>
 <line class="gl" x1="58" x2="308" y1="250.0" y2="250.0"/>
 <line class="gl" x1="58" x2="308" y1="199.1" y2="199.1"/>
 <line class="gl" x1="58" x2="308" y1="97.3" y2="97.3"/>
@@ -728,85 +839,218 @@ body.show-notes .notes { display: block; }
 <text class="tick" x="266.3" y="272" text-anchor="middle">4</text>
 <text class="axis" x="183.0" y="294" text-anchor="middle">Queue size (BDP)</text>
 <text class="axis" transform="translate(15 138.0) rotate(-90)" text-anchor="middle">BBR goodput share (%)</text>
-<circle class="run" cx="94.7" cy="53.1" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="97.2" cy="53.0" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="99.7" cy="53.0" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="102.2" cy="52.9" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="104.7" cy="52.9" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="178.0" cy="76.9" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="180.5" cy="76.9" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="183.0" cy="76.8" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="185.5" cy="76.7" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="188.0" cy="76.3" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="261.3" cy="161.9" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="263.8" cy="161.4" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="266.3" cy="161.4" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="268.8" cy="158.7" r="3.2" fill="var(--c-bbr)" />
-<circle class="run" cx="271.3" cy="158.6" r="3.2" fill="var(--c-bbr)" />
-<polyline class="med enter-trace" style="--delay:0.2s" pathLength="1" points="99.7,53.0 183.0,76.8 266.3,161.4" stroke="var(--c-bbr)"/>
-<circle class="med-pt enter-pop" cx="99.7" cy="53.0" r="7" fill="var(--c-bbr)" style="--delay:0.30s"/>
-<text class="val enter-fade" style="--delay:0.50s; fill:var(--c-bbr)" x="99.7" y="40.0" text-anchor="middle">96.8%</text>
-<circle class="med-pt enter-pop" cx="183.0" cy="76.8" r="7" fill="var(--c-bbr)" style="--delay:0.45s"/>
-<text class="val enter-fade" style="--delay:0.65s; fill:var(--c-bbr)" x="183.0" y="63.8" text-anchor="middle">85.0%</text>
-<circle class="med-pt enter-pop" cx="266.3" cy="161.4" r="7" fill="var(--c-bbr)" style="--delay:0.60s"/>
-<text class="val enter-fade" style="--delay:0.80s; fill:var(--c-bbr)" x="266.3" y="185.4" text-anchor="middle">43.5%</text>
+<circle class="run" cx="93.4" cy="53.9" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="94.8" cy="53.6" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="96.2" cy="53.6" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="97.6" cy="53.5" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="99.0" cy="53.4" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="100.4" cy="53.1" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="101.8" cy="53.0" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="103.2" cy="53.0" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="104.6" cy="52.9" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="106.0" cy="52.9" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="176.7" cy="80.1" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="178.1" cy="79.6" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="179.5" cy="79.6" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="180.9" cy="78.9" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="182.3" cy="76.9" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="183.7" cy="76.9" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="185.1" cy="76.8" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="186.5" cy="76.7" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="187.9" cy="76.4" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="189.3" cy="76.3" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="260.0" cy="163.9" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="261.4" cy="163.8" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="262.8" cy="161.9" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="264.2" cy="161.4" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="265.6" cy="161.4" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="267.0" cy="159.8" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="268.4" cy="158.7" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="269.8" cy="158.6" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="271.2" cy="157.9" r="2.4" fill="var(--c-bbr)" />
+<circle class="run" cx="272.6" cy="157.6" r="2.4" fill="var(--c-bbr)" />
+<polyline class="med enter-trace" style="--delay:0.2s; opacity:1" pathLength="1" points="99.7,53.3 183.0,76.9 266.3,160.6" stroke="var(--c-bbr)"/>
+<circle class="med-pt enter-pop" cx="99.7" cy="53.3" r="6.5" fill="var(--c-bbr)" style="--delay:0.30s; opacity:1"/>
+<circle class="med-pt enter-pop" cx="183.0" cy="76.9" r="6.5" fill="var(--c-bbr)" style="--delay:0.42s; opacity:1"/>
+<circle class="med-pt enter-pop" cx="266.3" cy="160.6" r="6.5" fill="var(--c-bbr)" style="--delay:0.54s; opacity:1"/>
+<polygon class="run" points="93.4,47.1 96.4,50.1 93.4,53.1 90.4,50.1" fill="var(--c-bbr)" />
+<polygon class="run" points="94.8,47.0 97.8,50.0 94.8,53.0 91.8,50.0" fill="var(--c-bbr)" />
+<polygon class="run" points="96.2,46.9 99.2,49.9 96.2,52.9 93.2,49.9" fill="var(--c-bbr)" />
+<polygon class="run" points="97.6,46.9 100.6,49.9 97.6,52.9 94.6,49.9" fill="var(--c-bbr)" />
+<polygon class="run" points="99.0,46.9 102.0,49.9 99.0,52.9 96.0,49.9" fill="var(--c-bbr)" />
+<polygon class="run" points="100.4,46.9 103.4,49.9 100.4,52.9 97.4,49.9" fill="var(--c-bbr)" />
+<polygon class="run" points="101.8,46.9 104.8,49.9 101.8,52.9 98.8,49.9" fill="var(--c-bbr)" />
+<polygon class="run" points="103.2,46.8 106.2,49.8 103.2,52.8 100.2,49.8" fill="var(--c-bbr)" />
+<polygon class="run" points="104.6,46.8 107.6,49.8 104.6,52.8 101.6,49.8" fill="var(--c-bbr)" />
+<polygon class="run" points="106.0,46.7 109.0,49.7 106.0,52.7 103.0,49.7" fill="var(--c-bbr)" />
+<polygon class="run" points="176.7,65.9 179.7,68.9 176.7,71.9 173.7,68.9" fill="var(--c-bbr)" />
+<polygon class="run" points="178.1,65.8 181.1,68.8 178.1,71.8 175.1,68.8" fill="var(--c-bbr)" />
+<polygon class="run" points="179.5,65.6 182.5,68.6 179.5,71.6 176.5,68.6" fill="var(--c-bbr)" />
+<polygon class="run" points="180.9,65.6 183.9,68.6 180.9,71.6 177.9,68.6" fill="var(--c-bbr)" />
+<polygon class="run" points="182.3,65.4 185.3,68.4 182.3,71.4 179.3,68.4" fill="var(--c-bbr)" />
+<polygon class="run" points="183.7,65.4 186.7,68.4 183.7,71.4 180.7,68.4" fill="var(--c-bbr)" />
+<polygon class="run" points="185.1,65.3 188.1,68.3 185.1,71.3 182.1,68.3" fill="var(--c-bbr)" />
+<polygon class="run" points="186.5,65.2 189.5,68.2 186.5,71.2 183.5,68.2" fill="var(--c-bbr)" />
+<polygon class="run" points="187.9,65.1 190.9,68.1 187.9,71.1 184.9,68.1" fill="var(--c-bbr)" />
+<polygon class="run" points="189.3,65.0 192.3,68.0 189.3,71.0 186.3,68.0" fill="var(--c-bbr)" />
+<polygon class="run" points="260.0,153.9 263.0,156.9 260.0,159.9 257.0,156.9" fill="var(--c-bbr)" />
+<polygon class="run" points="261.4,153.2 264.4,156.2 261.4,159.2 258.4,156.2" fill="var(--c-bbr)" />
+<polygon class="run" points="262.8,152.7 265.8,155.7 262.8,158.7 259.8,155.7" fill="var(--c-bbr)" />
+<polygon class="run" points="264.2,152.5 267.2,155.5 264.2,158.5 261.2,155.5" fill="var(--c-bbr)" />
+<polygon class="run" points="265.6,152.3 268.6,155.3 265.6,158.3 262.6,155.3" fill="var(--c-bbr)" />
+<polygon class="run" points="267.0,152.2 270.0,155.2 267.0,158.2 264.0,155.2" fill="var(--c-bbr)" />
+<polygon class="run" points="268.4,152.1 271.4,155.1 268.4,158.1 265.4,155.1" fill="var(--c-bbr)" />
+<polygon class="run" points="269.8,150.2 272.8,153.2 269.8,156.2 266.8,153.2" fill="var(--c-bbr)" />
+<polygon class="run" points="271.2,148.3 274.2,151.3 271.2,154.3 268.2,151.3" fill="var(--c-bbr)" />
+<polygon class="run" points="272.6,147.9 275.6,150.9 272.6,153.9 269.6,150.9" fill="var(--c-bbr)" />
+<polyline class="med dash enter-fade" style="--delay:0.5s; opacity:0.62" pathLength="1" points="99.7,49.9 183.0,68.4 266.3,155.3" stroke="var(--c-bbr)"/>
+<polygon class="med-pt enter-pop" points="99.7,41.8 107.8,49.9 99.7,58.0 91.5,49.9" fill="var(--c-bbr)" style="--delay:0.60s; opacity:0.62"/>
+<polygon class="med-pt enter-pop" points="183.0,60.3 191.1,68.4 183.0,76.5 174.9,68.4" fill="var(--c-bbr)" style="--delay:0.72s; opacity:0.62"/>
+<polygon class="med-pt enter-pop" points="266.3,147.1 274.5,155.3 266.3,163.4 258.2,155.3" fill="var(--c-bbr)" style="--delay:0.84s; opacity:0.62"/>
+<text class="val enter-fade" style="--delay:0.60s; fill:var(--c-bbr); opacity:1" x="90.7" y="73.3" text-anchor="end">96.6%</text>
+<text class="val enter-fade" style="--delay:0.60s; fill:var(--c-bbr); opacity:0.7" x="108.7" y="38.9" text-anchor="start">98.3%</text>
+<text class="val enter-fade" style="--delay:0.70s; fill:var(--c-bbr); opacity:1" x="174.0" y="96.9" text-anchor="end">85.0%</text>
+<text class="val enter-fade" style="--delay:0.70s; fill:var(--c-bbr); opacity:0.7" x="192.0" y="57.4" text-anchor="start">89.2%</text>
+<text class="val enter-fade" style="--delay:0.80s; fill:var(--c-bbr); opacity:1" x="257.3" y="180.6" text-anchor="end">43.9%</text>
+<text class="val enter-fade" style="--delay:0.80s; fill:var(--c-bbr); opacity:0.7" x="275.3" y="144.3" text-anchor="start">46.5%</text>
 </svg>
       </figure>
       <figure class="chart-fig enter-fade-up" style="--delay:0.2s">
         <figcaption>P95 excess RTT</figcaption>
         <svg class="chart" viewBox="0 0 320 300" role="img" aria-labelledby="excessrttp95T excessrttp95D">
-<title id="excessrttp95T">P95 excess RTT by queue size</title><desc id="excessrttp95D">Median P95 excess RTT rises from 11.0 ms at 0.25 BDP to 42.8 ms at 1 BDP and 192.7 ms at 4 BDP.</desc>
-<line class="gl" x1="58" x2="308" y1="250.0" y2="250.0"/>
-<line class="gl" x1="58" x2="308" y1="199.1" y2="199.1"/>
-<line class="gl" x1="58" x2="308" y1="148.2" y2="148.2"/>
-<line class="gl" x1="58" x2="308" y1="97.3" y2="97.3"/>
-<line class="gl" x1="58" x2="308" y1="46.4" y2="46.4"/>
-<text class="tick" x="49" y="254.0" text-anchor="end">0</text>
-<text class="tick" x="49" y="203.1" text-anchor="end">50</text>
-<text class="tick" x="49" y="152.2" text-anchor="end">100</text>
-<text class="tick" x="49" y="101.3" text-anchor="end">150</text>
-<text class="tick" x="49" y="50.4" text-anchor="end">200</text>
+<title id="excessrttp95T">P95 excess RTT by queue size</title><desc id="excessrttp95D">Median P95 excess RTT rises from 11.0 to 192.8 ms on the 50 ms path and from 2.1 to 36.7 ms on the 10 ms path.</desc>
+<line class="gl" x1="58" x2="308" y1="224.7" y2="224.7"/>
+<line class="gl" x1="58" x2="308" y1="179.5" y2="179.5"/>
+<line class="gl" x1="58" x2="308" y1="134.4" y2="134.4"/>
+<line class="gl" x1="58" x2="308" y1="89.2" y2="89.2"/>
+<line class="gl" x1="58" x2="308" y1="44.1" y2="44.1"/>
+<text class="tick" x="49" y="228.7" text-anchor="end">0</text>
+<text class="tick" x="49" y="183.5" text-anchor="end">50</text>
+<text class="tick" x="49" y="138.4" text-anchor="end">100</text>
+<text class="tick" x="49" y="93.2" text-anchor="end">150</text>
+<text class="tick" x="49" y="48.1" text-anchor="end">200</text>
 <text class="tick" x="99.7" y="272" text-anchor="middle">0.25</text>
 <text class="tick" x="183.0" y="272" text-anchor="middle">1</text>
 <text class="tick" x="266.3" y="272" text-anchor="middle">4</text>
 <text class="axis" x="183.0" y="294" text-anchor="middle">Queue size (BDP)</text>
 <text class="axis" transform="translate(15 138.0) rotate(-90)" text-anchor="middle">P95 excess RTT (ms)</text>
-<circle class="run" cx="94.7" cy="238.9" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="97.2" cy="238.9" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="99.7" cy="238.8" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="102.2" cy="238.8" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="104.7" cy="238.8" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="178.0" cy="206.7" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="180.5" cy="206.6" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="183.0" cy="206.4" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="185.5" cy="206.2" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="188.0" cy="206.2" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="261.3" cy="54.8" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="263.8" cy="54.8" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="266.3" cy="53.8" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="268.8" cy="52.8" r="3.2" fill="var(--c-delay)" />
-<circle class="run" cx="271.3" cy="52.7" r="3.2" fill="var(--c-delay)" />
-<polyline class="med enter-trace" style="--delay:0.2s" pathLength="1" points="99.7,238.8 183.0,206.4 266.3,53.8" stroke="var(--c-delay)"/>
-<circle class="med-pt enter-pop" cx="99.7" cy="238.8" r="7" fill="var(--c-delay)" style="--delay:0.30s"/>
-<text class="val enter-fade" style="--delay:0.50s; fill:var(--c-delay)" x="99.7" y="225.8" text-anchor="middle">11.0</text>
-<circle class="med-pt enter-pop" cx="183.0" cy="206.4" r="7" fill="var(--c-delay)" style="--delay:0.45s"/>
-<text class="val enter-fade" style="--delay:0.65s; fill:var(--c-delay)" x="194.0" y="224.4" text-anchor="start">42.8</text>
-<circle class="med-pt enter-pop" cx="266.3" cy="53.8" r="7" fill="var(--c-delay)" style="--delay:0.60s"/>
-<text class="val enter-fade" style="--delay:0.80s; fill:var(--c-delay)" x="266.3" y="40.8" text-anchor="middle">192.7</text>
+<circle class="run" cx="93.4" cy="214.9" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="94.8" cy="214.8" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="96.2" cy="214.8" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="97.6" cy="214.8" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="99.0" cy="214.8" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="100.4" cy="214.8" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="101.8" cy="214.8" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="103.2" cy="214.7" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="104.6" cy="214.7" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="106.0" cy="214.7" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="176.7" cy="186.3" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="178.1" cy="186.3" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="179.5" cy="186.3" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="180.9" cy="186.2" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="182.3" cy="186.1" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="183.7" cy="186.1" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="185.1" cy="186.1" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="186.5" cy="186.1" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="187.9" cy="185.9" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="189.3" cy="185.9" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="260.0" cy="51.6" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="261.4" cy="51.6" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="262.8" cy="51.6" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="264.2" cy="50.7" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="265.6" cy="50.7" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="267.0" cy="50.4" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="268.4" cy="49.8" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="269.8" cy="49.7" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="271.2" cy="49.7" r="2.4" fill="var(--c-delay)" />
+<circle class="run" cx="272.6" cy="49.6" r="2.4" fill="var(--c-delay)" />
+<polyline class="med enter-trace" style="--delay:0.2s; opacity:1" pathLength="1" points="99.7,214.8 183.0,186.1 266.3,50.5" stroke="var(--c-delay)"/>
+<circle class="med-pt enter-pop" cx="99.7" cy="214.8" r="6.5" fill="var(--c-delay)" style="--delay:0.30s; opacity:1"/>
+<circle class="med-pt enter-pop" cx="183.0" cy="186.1" r="6.5" fill="var(--c-delay)" style="--delay:0.42s; opacity:1"/>
+<circle class="med-pt enter-pop" cx="266.3" cy="50.5" r="6.5" fill="var(--c-delay)" style="--delay:0.54s; opacity:1"/>
+<polygon class="run" points="93.4,219.9 96.4,222.9 93.4,225.9 90.4,222.9" fill="var(--c-delay)" />
+<polygon class="run" points="94.8,219.9 97.8,222.9 94.8,225.9 91.8,222.9" fill="var(--c-delay)" />
+<polygon class="run" points="96.2,219.9 99.2,222.9 96.2,225.9 93.2,222.9" fill="var(--c-delay)" />
+<polygon class="run" points="97.6,219.9 100.6,222.9 97.6,225.9 94.6,222.9" fill="var(--c-delay)" />
+<polygon class="run" points="99.0,219.9 102.0,222.9 99.0,225.9 96.0,222.9" fill="var(--c-delay)" />
+<polygon class="run" points="100.4,219.8 103.4,222.8 100.4,225.8 97.4,222.8" fill="var(--c-delay)" />
+<polygon class="run" points="101.8,219.8 104.8,222.8 101.8,225.8 98.8,222.8" fill="var(--c-delay)" />
+<polygon class="run" points="103.2,219.8 106.2,222.8 103.2,225.8 100.2,222.8" fill="var(--c-delay)" />
+<polygon class="run" points="104.6,219.8 107.6,222.8 104.6,225.8 101.6,222.8" fill="var(--c-delay)" />
+<polygon class="run" points="106.0,219.8 109.0,222.8 106.0,225.8 103.0,222.8" fill="var(--c-delay)" />
+<polygon class="run" points="176.7,213.8 179.7,216.8 176.7,219.8 173.7,216.8" fill="var(--c-delay)" />
+<polygon class="run" points="178.1,213.8 181.1,216.8 178.1,219.8 175.1,216.8" fill="var(--c-delay)" />
+<polygon class="run" points="179.5,213.8 182.5,216.8 179.5,219.8 176.5,216.8" fill="var(--c-delay)" />
+<polygon class="run" points="180.9,213.8 183.9,216.8 180.9,219.8 177.9,216.8" fill="var(--c-delay)" />
+<polygon class="run" points="182.3,213.7 185.3,216.7 182.3,219.7 179.3,216.7" fill="var(--c-delay)" />
+<polygon class="run" points="183.7,213.7 186.7,216.7 183.7,219.7 180.7,216.7" fill="var(--c-delay)" />
+<polygon class="run" points="185.1,213.7 188.1,216.7 185.1,219.7 182.1,216.7" fill="var(--c-delay)" />
+<polygon class="run" points="186.5,213.7 189.5,216.7 186.5,219.7 183.5,216.7" fill="var(--c-delay)" />
+<polygon class="run" points="187.9,213.7 190.9,216.7 187.9,219.7 184.9,216.7" fill="var(--c-delay)" />
+<polygon class="run" points="189.3,213.7 192.3,216.7 189.3,219.7 186.3,216.7" fill="var(--c-delay)" />
+<polygon class="run" points="260.0,188.7 263.0,191.7 260.0,194.7 257.0,191.7" fill="var(--c-delay)" />
+<polygon class="run" points="261.4,188.7 264.4,191.7 261.4,194.7 258.4,191.7" fill="var(--c-delay)" />
+<polygon class="run" points="262.8,188.6 265.8,191.6 262.8,194.6 259.8,191.6" fill="var(--c-delay)" />
+<polygon class="run" points="264.2,188.6 267.2,191.6 264.2,194.6 261.2,191.6" fill="var(--c-delay)" />
+<polygon class="run" points="265.6,188.6 268.6,191.6 265.6,194.6 262.6,191.6" fill="var(--c-delay)" />
+<polygon class="run" points="267.0,188.6 270.0,191.6 267.0,194.6 264.0,191.6" fill="var(--c-delay)" />
+<polygon class="run" points="268.4,188.6 271.4,191.6 268.4,194.6 265.4,191.6" fill="var(--c-delay)" />
+<polygon class="run" points="269.8,188.5 272.8,191.5 269.8,194.5 266.8,191.5" fill="var(--c-delay)" />
+<polygon class="run" points="271.2,188.5 274.2,191.5 271.2,194.5 268.2,191.5" fill="var(--c-delay)" />
+<polygon class="run" points="272.6,188.4 275.6,191.4 272.6,194.4 269.6,191.4" fill="var(--c-delay)" />
+<polyline class="med dash enter-fade" style="--delay:0.5s; opacity:0.62" pathLength="1" points="99.7,222.8 183.0,216.7 266.3,191.6" stroke="var(--c-delay)"/>
+<polygon class="med-pt enter-pop" points="99.7,214.7 107.8,222.8 99.7,231.0 91.5,222.8" fill="var(--c-delay)" style="--delay:0.60s; opacity:0.62"/>
+<polygon class="med-pt enter-pop" points="183.0,208.6 191.1,216.7 183.0,224.8 174.9,216.7" fill="var(--c-delay)" style="--delay:0.72s; opacity:0.62"/>
+<polygon class="med-pt enter-pop" points="266.3,183.4 274.5,191.6 266.3,199.7 258.2,191.6" fill="var(--c-delay)" style="--delay:0.84s; opacity:0.62"/>
+<text class="val enter-fade" style="--delay:0.60s; fill:var(--c-delay); opacity:1" x="90.7" y="203.8" text-anchor="end">11.0</text>
+<text class="val enter-fade" style="--delay:0.60s; fill:var(--c-delay); opacity:0.7" x="108.7" y="242.8" text-anchor="start">2.1</text>
+<text class="val enter-fade" style="--delay:0.70s; fill:var(--c-delay); opacity:1" x="174.0" y="175.1" text-anchor="end">42.8</text>
+<text class="val enter-fade" style="--delay:0.70s; fill:var(--c-delay); opacity:0.7" x="192.0" y="236.7" text-anchor="start">8.9</text>
+<text class="val enter-fade" style="--delay:0.80s; fill:var(--c-delay); opacity:1" x="257.3" y="39.5" text-anchor="end">192.8</text>
+<text class="val enter-fade" style="--delay:0.80s; fill:var(--c-delay); opacity:0.7" x="275.3" y="211.6" text-anchor="start">36.7</text>
 </svg>
       </figure>
       <div class="side-stats">
-        <div class="stat enter-fade-up" style="--delay:0.3s"><span class="stat-num sm">92.1 → 95.3</span><span class="stat-unit">Mb/s</span><span class="stat-label">Aggregate goodput</span></div>
-        <div class="stat enter-fade-up" style="--delay:0.4s"><span class="stat-num sm">0.533 → 0.984</span><span class="stat-label">Jain’s index</span></div>
-        <div class="stat enter-fade-up" style="--delay:0.5s"><span class="stat-num sm">0.25 BDP</span><span class="stat-label">Most retransmissions, for both flows</span></div>
+        <ul class="legend" role="list"><li><svg viewBox="0 0 22 14" aria-hidden="true"><line x1="0" x2="22" y1="7" y2="7" stroke="var(--text-muted)" stroke-width="2.5"/><circle class="" cx="11.0" cy="7.0" r="4.5" fill="var(--text-muted)" /></svg>50 ms RTT</li><li><svg viewBox="0 0 22 14" aria-hidden="true" style="opacity:.62"><line x1="0" x2="22" y1="7" y2="7" stroke="var(--text-muted)" stroke-width="2.5" stroke-dasharray="5 3"/><polygon class="" points="11.0,1.8 16.2,7.0 11.0,12.2 5.8,7.0" fill="var(--text-muted)" /></svg>10 ms RTT</li></ul>
+        <div class="stat enter-fade-up" style="--delay:0.3s"><span class="stat-num sm">≈ 4 RTTs</span><span class="stat-label">P95 delay at 4 BDP, on both paths</span></div>
+        <div class="stat enter-fade-up" style="--delay:0.4s"><span class="stat-num sm">≤ 3.2</span><span class="stat-unit">Mb/s</span><span class="stat-label">Change in aggregate goodput</span></div>
+        <div class="stat enter-fade-up" style="--delay:0.5s"><span class="stat-num sm">17.5%</span><span class="stat-label">CUBIC segments resent at 0.25 BDP, 10 ms</span></div>
       </div>
     </div>
-    <p class="insight enter-fade-up" style="--delay:0.6s">One BBRv1 flow and one CUBIC flow · five runs per queue · no injected loss</p>
+    <p class="insight enter-fade-up" style="--delay:0.6s">One BBRv1 and one CUBIC flow · ten runs per queue, five per start order · start order changed the share by ≤ 1.2 points</p>
   </div>
-  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>07 / 09</span></footer>
-  <aside class="notes" aria-label="Speaker notes">Now two flows, one BBRv1 and one CUBIC. On the left is BBR&#x27;s share of the goodput. The dashed line is an even split. With a shallow queue, a quarter of a BDP, BBR takes almost everything, about 97%. At 1 BDP it still has 85%. At 4 BDP it flips. BBR gets 43.5%, so CUBIC now has the bigger part. The right chart shows the price. Going from 0.25 to 4 BDP adds about 182 ms to the P95 delay. Retransmissions peak in the shallow queue: about 6 per thousand for BBR, 14 for CUBIC. All 15 runs passed our stability check, and the pattern holds over the last 120 seconds as well.</aside>
+  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>07 / 10</span></footer>
+  <aside class="notes" aria-label="Speaker notes">Now two flows, one BBRv1 and one CUBIC. Solid lines are the 50 ms path, dashed the 10 ms path. On the left is BBR&#x27;s share of the goodput, and the dashed grey line is an even split. With a shallow queue, a quarter of a BDP, BBR takes almost everything: 97% and 98%. At 4 BDP it flips on both paths, to 44 and 47%. So when we measure the queue in BDPs, the split hardly depends on the path. The right chart shows the price. At 4 BDP the P95 delay is 193 ms on the long path and 37 ms on the short one. That&#x27;s about four round trips in both cases. Retransmissions peak in the shallow queue. On the short path that queue is only 31 kB, and CUBIC resent 17.5% of its segments. Which flow started first made almost no difference, about one percentage point.</aside>
 </section>
-<section class="slide " id="slide-8" role="region" aria-label="Slide 8: Conclusion and future work" data-slide-index="7">
+<section class="slide " id="slide-8" role="region" aria-label="Slide 8: Who pays for an even split" data-slide-index="7">
+  <div class="slide-bg" aria-hidden="true"></div>
+  <div class="slide-content">
+
+    <p class="label enter-fade-up">Discussion · users with different needs</p>
+    <h2 class="heading enter-fade-up" style="--delay:0.05s">An even split is paid for in delay by everyone on the link</h2>
+    <div class="grid grid-3">
+      <article class="card enter-fade-up" style="--delay:0.15s">
+        <p class="card-kicker">Calls and games</p>
+        <p class="big-num">+150 ms</p>
+        <p>Median queueing at 4 BDP on the 50 ms path: over the ITU-T G.114 budget of 150 ms one way. Only +23 ms at 10 ms.</p>
+      </article>
+      <article class="card enter-fade-up" style="--delay:0.25s">
+        <p class="card-kicker">Web pages</p>
+        <p class="big-num">+0.75 s</p>
+        <p>For a transfer of five round trips at 4 BDP on the 50 ms path. Almost nothing at 0.25 BDP.</p>
+      </article>
+      <article class="card enter-fade-up" style="--delay:0.35s">
+        <p class="card-kicker">Large downloads</p>
+        <p class="big-num">43 → 2.5 min</p>
+        <p>For 1 GB over the CUBIC flow, from 0.25 to 4 BDP. Here the deep queue is the better one.</p>
+      </article>
+    </div>
+    <p class="callout enter-fade-up" style="--delay:0.45s">One FIFO queue cannot serve all three. Users choose neither the algorithm (the server does) nor the buffer (the vendor does). Flow queueing such as FQ-CoDel targets both problems; we did not test it.</p>
+  </div>
+  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>08 / 10</span></footer>
+  <aside class="notes" aria-label="Speaker notes">Our mentor asked who actually pays for a more even split, so we worked that out. Everything else that crosses the link waits in the same queue. For a video call, ITU-T recommends staying under 150 ms one way. On the 50 ms path at 4 BDP, the queue alone adds a median 150 ms, so a call is already over budget. A web page that needs five round trips gets about three quarters of a second slower. But for a big download it&#x27;s the other way round: at the shallow queue the CUBIC user gets about 3 Mb/s, and a gigabyte takes over 40 minutes. At 4 BDP it takes two and a half. On the 10 ms path the same deep queue costs only about 23 ms, which a call can live with. So the conflict is worst on long paths. And neither user gets to choose: the server picks the algorithm and the vendor picks the buffer. Flow queueing like FQ-CoDel is meant to give both, but we haven&#x27;t tested it.</aside>
+</section>
+<section class="slide " id="slide-9" role="region" aria-label="Slide 9: Conclusion and future work" data-slide-index="8">
   <div class="slide-bg" aria-hidden="true"></div>
   <div class="slide-content">
 
@@ -816,30 +1060,32 @@ body.show-notes .notes { display: block; }
       <article class="card enter-fade-up" style="--delay:0.15s">
         <p class="card-kicker">What the experiment showed</p>
         <ul class="bullet-list">
-          <li>BBRv1 kept most of its goodput at 2% random loss. CUBIC and Reno each retained below 2%.</li>
+          <li>BBRv1 kept at least 96% of its goodput at 2% random loss. CUBIC and Reno kept under 2% at 50 ms and under 10% at 10 ms.</li>
           <li>At 0.25 BDP, BBRv1 dominated the split and both flows retransmitted most often.</li>
-          <li>At 4 BDP, sharing was more even and P95 excess RTT was 181.7 ms higher than at 0.25 BDP.</li>
+          <li>At 4 BDP, sharing was close to even on both paths, for about four RTTs of extra P95 delay.</li>
+          <li>Measured in BDPs, the queue size set the split almost independently of the path.</li>
         </ul></article>
       <article class="card enter-fade-up" style="--delay:0.3s">
         <p class="card-kicker">Next experiments</p>
         <ul class="bullet-list">
-          <li>Test intermediate queue sizes with longer overlaps and balanced starts.</li>
-          <li>Compare a newer BBR version and active queue management on bare-metal Linux.</li>
+          <li>Intermediate queue sizes, to find where the shares cross.</li>
+          <li>Buffers fixed in bytes across RTTs, flows with different RTTs, another bottleneck rate.</li>
+          <li>A newer BBR version and FQ-CoDel on bare-metal Linux.</li>
         </ul></article>
     </div>
-    <p class="scope enter-fade-up" style="--delay:0.45s">Scope · BBRv1 · Equal 50 ms base RTTs · One 100 Mb/s drop-tail bottleneck</p>
+    <p class="scope enter-fade-up" style="--delay:0.45s">Scope · BBRv1 · Two 100 Mb/s drop-tail paths, 50 and 10 ms · Equal RTTs within a path</p>
   </div>
-  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>08 / 09</span></footer>
-  <aside class="notes" aria-label="Speaker notes">To wrap up. Within the range we tested, the picture is quite clear. BBRv1 held up under random loss. CUBIC and Reno did not. In a shared bottleneck, queue size decided who got the bandwidth. And total throughput stayed high the whole time, even when the split was very unequal. So throughput alone would have hidden all of this. The deepest queue gave the fairest split, but also the longest delay. For our hypotheses: the retention part of H1 held, H2 held at both ends of the range, and H3&#x27;s delay and retransmission patterns held. What we didn&#x27;t test is loss and queue size together, or exactly where the two shares cross.</aside>
+  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>09 / 10</span></footer>
+  <aside class="notes" aria-label="Speaker notes">To wrap up. Within the range we tested, the picture is quite clear, and it held on both paths. BBRv1 held up under random loss. CUBIC and Reno did not, and how badly depends on the round-trip time. In a shared bottleneck, queue size decided who got the bandwidth, while total throughput stayed high. So throughput alone would have hidden all of this. The deepest queue gave the fairest split, but cost about four round trips of delay. For our hypotheses: the retention part of H1 held, H2 held at both ends of the range, and H3&#x27;s delay and retransmission patterns held. What we didn&#x27;t test is other bottleneck rates, flows with different round-trip times, buffers fixed in bytes, or flow queueing.</aside>
 </section>
-<section class="slide slide-closing" id="slide-9" role="region" aria-label="Slide 9: Questions" data-slide-index="8">
+<section class="slide slide-closing" id="slide-10" role="region" aria-label="Slide 10: Questions" data-slide-index="9">
   <div class="slide-bg" aria-hidden="true"></div>
   <div class="slide-content" style="align-items:center;text-align:center;">
 
     <h2 class="closing enter-fade-up">Questions?</h2>
     <p class="presenters enter-fade-up" style="--delay:0.15s">Hongen Wang · Yuanyu Zhang</p>
   </div>
-  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>09 / 09</span></footer>
+  <footer class="slide-meta" aria-hidden="true"><span>II2202 · Group 5</span><span>10 / 10</span></footer>
   <aside class="notes" aria-label="Speaker notes">That&#x27;s all from us. The appendix of the report points to the raw data and the analysis scripts, if you&#x27;d like to check our numbers. We&#x27;re happy to take questions. For example, about the losses in the shallow queue, how much the analysis window matters, or how newer BBR versions differ.</aside>
 </section>
 <script>

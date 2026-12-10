@@ -4,7 +4,8 @@
     python3 final_draft/slides/build_pptx.py      # needs python-pptx (pip install python-pptx)
 
 Same content, numbers and notes as build_slides.py (the HTML version); the charts are
-native PowerPoint charts computed from analysis/out/A_runs.csv and B_runs.csv.
+native PowerPoint charts computed from analysis/out/ (50 ms path) and analysis/out_rtt10/
+(10 ms path). Writes final_draft/ii2202-group5-seminar-slides.pptx.
 """
 import io
 import math
@@ -25,8 +26,10 @@ from pptx.util import Emu, Inches, Pt
 import build_slides as hs  # reuse the data, numbers and speaker notes of the HTML deck
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "ii2202-group5-seminar-slides.pptx"
+OUT = HERE.parent / "ii2202-group5-seminar-slides.pptx"
 A, B, med, agg, jain, p95, retain, NOTES = hs.A, hs.B, hs.med, hs.agg, hs.jain, hs.p95, hs.retain, hs.NOTES
+A10, med10, retain10, agg10, p95_10 = hs.A10, hs.med10, hs.retain10, hs.agg10, hs.p95_10
+PATHS_B = hs.PATHS_B
 
 
 def rgb(h):
@@ -248,19 +251,21 @@ def style_series(ser, color, kind=None, dash=None, width=2.5):
 DRAW_ORDER = ("bbr", "reno", "cubic")  # CUBIC (dashed) drawn over Reno: the two lines nearly coincide
 
 
-def loss_chart(s, x, y, w, h):
-    losses = sorted(A.loss_pct.unique())
+def loss_chart(s, x, y, w, h, Adf, medians, rtt_ms, legend=True):
+    losses = sorted(Adf.loss_pct.unique())
     cd = CategoryChartData(number_format="0.0")
     cd.categories = [f"{p:g}%" for p in losses]
     for cc in DRAW_ORDER:
-        cd.add_series(ALGO[cc][0], [round(float(med[(cc, p)]), 2) for p in losses])
-    cd.add_series("Mathis reference", [None if p == 0 else
-                                       round(hs.MATHIS_C * hs.MSS_BITS / (hs.RTT_S * math.sqrt(p / 100)) / 1e6, 2)
+        cd.add_series(ALGO[cc][0], [round(float(medians[(cc, p)]), 2) for p in losses])
+    cd.add_series("Mathis reference", [None if p == 0 else round(hs.mathis(p, rtt_ms / 1000), 2)
                                        for p in losses])
     gf = s.shapes.add_chart(XL_CHART_TYPE.LINE_MARKERS, Inches(x), Inches(y), Inches(w), Inches(h), cd)
-    gf.name = "Goodput by loss chart"
+    gf.name = f"Goodput by loss chart, {rtt_ms} ms"
     ch = gf.chart
-    style_chart(ch)
+    style_chart(ch, legend=legend)
+    ch.has_title = True
+    ch.chart_title.text_frame.text = f"{rtt_ms} ms base RTT"
+    style_run(ch.chart_title.text_frame.paragraphs[0].runs[0], 14, TEXT, bold=True)
     for ser, cc in zip(ch.plots[0].series, DRAW_ORDER):
         _, color, kind = ALGO[cc]
         style_series(ser, color, kind, dash=MSO_LINE_DASH_STYLE.DASH if cc == "cubic" else None)
@@ -284,40 +289,51 @@ def loss_chart(s, x, y, w, h):
     return gf
 
 
+LIGHT = {ACCENT: "7FA3F0", DELAY: "8A96A8"}  # the 10 ms line in a lighter tint of the same hue
+
+
 def queue_chart(s, x, y, w, h, col, scale, ymax, major, color, ytitle, fmt, chart_title, ref=None, name=""):
     qs = sorted(B.queue_bdp.unique())
-    meds = [float((B[B.queue_bdp == q][col] * scale).median()) for q in qs]
+    allmeds = [[float((Bp[Bp.queue_bdp == q][col] * scale).median()) for q in qs] for _, Bp in PATHS_B]
     cd = CategoryChartData(number_format="0.0")
     cd.categories = [f"{q:g}" for q in qs]
-    cd.add_series("Median of five runs", meds)
+    for (rtt_ms, _), meds in zip(PATHS_B, allmeds):
+        cd.add_series(f"{rtt_ms} ms RTT", meds)
     if ref is not None:
         cd.add_series("Even split", [ref] * len(qs))
     gf = s.shapes.add_chart(XL_CHART_TYPE.LINE_MARKERS, Inches(x), Inches(y), Inches(w), Inches(h), cd)
     gf.name = name
     ch = gf.chart
-    style_chart(ch, legend=ref is not None)
-    if ref is not None:
-        ch.legend.position = XL_LEGEND_POSITION.BOTTOM
+    style_chart(ch)
+    ch.legend.position = XL_LEGEND_POSITION.BOTTOM
     ch.has_title = True
     ch.chart_title.text_frame.text = chart_title
     style_run(ch.chart_title.text_frame.paragraphs[0].runs[0], 14, TEXT, bold=True)
-    main = ch.plots[0].series[0]
-    style_series(main, color, "circle", width=3)
-    main.marker.size = 11
+    series = list(ch.plots[0].series)
+    style_series(series[0], color, "circle", width=3)
+    series[0].marker.size = 10
+    style_series(series[1], LIGHT[color], dash=MSO_LINE_DASH_STYLE.DASH, width=2.5)
+    series[1].marker.style, series[1].marker.size = XL_MARKER_STYLE.DIAMOND, 10
+    series[1].marker.format.fill.solid()
+    series[1].marker.format.fill.fore_color.rgb = rgb(LIGHT[color])
+    series[1].marker.format.line.color.rgb = rgb(SURFACE)
     if ref is not None:
-        style_series(ch.plots[0].series[1], REF, dash=MSO_LINE_DASH_STYLE.DASH, width=1.75)
+        style_series(series[2], REF, dash=MSO_LINE_DASH_STYLE.ROUND_DOT, width=1.75)
     va = ch.value_axis
     va.minimum_scale, va.maximum_scale, va.major_unit = 0, ymax, major
     va.tick_labels.number_format, va.tick_labels.number_format_is_linked = "0", False
     axis_title(va, ytitle)
     axis_title(ch.category_axis, "Queue size (BDP)")
-    for i, m in enumerate(meds):
-        dl = main.points[i].data_label
-        dl.text_frame.text = fmt(m)
-        style_run(dl.text_frame.paragraphs[0].runs[0], 14, TEXT, bold=True)
-        near_ref = ref is not None and ref - 10 < m < ref
-        dl.position = XL_LABEL_POSITION.BELOW if near_ref else (
-            XL_LABEL_POSITION.RIGHT if 0 < i < len(meds) - 1 and ref is None else XL_LABEL_POSITION.ABOVE)
+    for i in range(len(qs)):  # at each queue size the higher path is labelled above, the lower below
+        vals = [m[i] for m in allmeds]
+        for k, (ser, meds) in enumerate(zip(series, allmeds)):
+            dl = ser.points[i].data_label
+            dl.text_frame.text = fmt(meds[i])
+            style_run(dl.text_frame.paragraphs[0].runs[0], 13, TEXT if k == 0 else MUTED, bold=True)
+            # below the point, except for delays near 0, where the axis is in the way
+            near_axis = ref is None and meds[i] < 0.1 * ymax
+            low = XL_LABEL_POSITION.LEFT if near_axis else XL_LABEL_POSITION.BELOW
+            dl.position = XL_LABEL_POSITION.ABOVE if vals[k] == max(vals) else low
     return gf
 
 
@@ -346,8 +362,8 @@ fill_frame(t.text_frame, [{"text": "Random Loss, Queue Size,", "size": 50, "bold
                           {"text": "and TCP Congestion Control", "size": 50, "bold": True, "line": 0.92}])
 text(s, L, 3.72, CW, 0.5, {"text": "Comparing BBRv1, CUBIC, and Reno on an emulated bottleneck", "size": 22,
                            "color": MUTED})
-for k, (num, lab) in enumerate([("100 Mb/s", "Bottleneck rate"), ("50 ms", "Base round-trip time"),
-                                ("75", "Measured runs")]):
+for k, (num, lab) in enumerate([("100 Mb/s", "Bottleneck rate"), ("50 · 10 ms", "Base round-trip times"),
+                                ("180", "Measured runs")]):
     text(s, L + k * 3.0, 4.6, 2.8, 1.0, [{"text": num, "size": 38, "bold": True, "line": 0.95},
                                          {"text": lab, "size": 15, "color": MUTED}], name=f"Stat {lab}")
 text(s, L, 6.15, CW, 0.45, {"runs": [("Hongen Wang · Yuanyu Zhang", {"size": 19, "bold": True}),
@@ -366,7 +382,7 @@ for k, (kick, head, body) in enumerate([
     card(s, L + k * (cw2 + 0.35), 3.15, cw2, 2.75,
          [kicker(kick), {"text": head, "size": 24, "bold": True, "space_after": 10},
           {"text": body, "size": 18, "color": MUTED, "line": 1.1}], name=f"{kick} card", pad=0.35)
-scope(s, "Scope · One emulated path · Bulk TCP · Drop-tail queue")
+scope(s, "Scope · Two emulated paths, 50 and 10 ms RTT · Bulk TCP · Drop-tail queue")
 
 # 3 Background
 s = new_slide(3, "Background", "How the senders respond to loss")
@@ -395,7 +411,7 @@ s = new_slide(4, "Method", "A controlled Linux bottleneck")
 text(s, L, TOP - 0.1, CW, 0.4, {"text": "Three network namespaces on one WSL2 host · Ubuntu 24.04 · iperf3 3.16",
                                 "size": 17, "color": MUTED})
 nodes = [("Sender", "iperf3 client(s)", ("random loss (Part A)", "334155", "E2E8F0")),
-         ("Router", "100 Mb/s token bucket", ("50 ms delay on ACK path", ACCENT, TINT)),
+         ("Router", "100 Mb/s token bucket", ("50 or 10 ms delay on ACK path", ACCENT, TINT)),
          ("Receiver", "one server per flow", None)]
 widths, lw = [3.05, 3.6, 3.05], 1.06
 x, ty, th = L, 2.95, 1.45
@@ -416,18 +432,20 @@ for k, ((head, sub, tag), nw) in enumerate(zip(nodes, widths)):
                                         {"text": "← ACKs", "size": 13, "bold": True, "color": "475569",
                                          "align": PP_ALIGN.CENTER}], name="Link")
         x += lw
-for k, (kick, lines) in enumerate([("Part A · 60 single-flow runs",
-                                    ["BBRv1, CUBIC, or Reno · 120 s", "0%, 0.1%, 0.5%, or 2% loss · 1 BDP queue"]),
-                                   ("Part B · 15 competition runs",
-                                    ["BBRv1 + CUBIC · 300 s per flow", "0.25, 1, or 4 BDP queue · no injected loss"])]):
+for k, (kick, lines) in enumerate([("Part A · 60 single-flow runs per path",
+                                    ["BBRv1, CUBIC, or Reno · 120 s · 5 runs each",
+                                     "0%, 0.1%, 0.5%, or 2% loss · 1 BDP queue"]),
+                                   ("Part B · 30 competition runs per path",
+                                    ["BBRv1 + CUBIC · 300 s · 10 runs each, 5 per start order",
+                                     "0.25, 1, or 4 BDP queue · no injected loss"])]):
     card(s, L + k * (cw2 + 0.35), 4.7, cw2, 1.5,
-         [kicker(kick)] + [{"text": ln, "size": 17, "color": MUTED} for ln in lines], name=f"Part {'AB'[k]} card")
-scope(s, "One bandwidth-delay product (BDP) = 625,000 bytes")
+         [kicker(kick)] + [{"text": ln, "size": 16, "color": MUTED} for ln in lines], name=f"Part {'AB'[k]} card")
+scope(s, "One bandwidth-delay product (BDP) = 625,000 bytes at 50 ms · 125,000 bytes at 10 ms")
 
 # 5 Method: analysis
 s = new_slide(5, "Method", "From raw logs to run-level metrics")
-text(s, L, TOP - 0.1, CW, 0.4, {"text": "A fixed analysis window after start-up, then five runs per condition.",
-                                "size": 17, "color": MUTED})
+text(s, L, TOP - 0.1, CW, 0.4, {"text": "A fixed analysis window after start-up, then medians over the runs of "
+                                        "each condition.", "size": 17, "color": MUTED})
 bx, bw = L + 0.5, CW - 0.5
 for k, (part, frac, warm, win) in enumerate([("A", 20 / 120, "0–20 s", "20–120 s analysis"),
                                              ("B", 60 / 300, "0–60 s", "60–300 s analysis")]):
@@ -446,24 +464,29 @@ for k, (kick, body) in enumerate([("Receiver JSON", "Payload goodput, share, and
                                   ("Ping and TBF", "P50, P95, and P99 above idle RTT, plus queue backlog")]):
     card(s, L + k * (cw3 + 0.35), 4.3, cw3, 1.7, [kicker(kick), {"text": body, "size": 18, "color": MUTED,
                                                                  "line": 1.1}], name=f"{kick} card")
-scope(s, "Validation · 50.30 ms idle RTT · 0.494% measured at 0.5% loss · 75 valid runs")
+scope(s, "Validation · 0.494% measured at 0.5% loss · 180 valid runs · 2 voided and repeated (CPU spike, host sleep)")
 
 # 6 Results RQ1
-s = new_slide(6, "Results · RQ1", f"BBRv1 kept {retain['bbr']:.0f}% of its goodput at 2% loss")
-box(s, L, TOP - 0.05, 8.35, 3.95, name="Chart panel")
-loss_chart(s, L + 0.12, TOP + 0.02, 8.1, 3.8)
-sx, sw = L + 8.65, CW - 8.65
-text(s, sx, TOP - 0.05, sw, 0.35, kicker("At 2% injected loss", MUTED, 13))
+s = new_slide(6, "Results · RQ1", "BBRv1 shrugged off 2% loss on both paths")
+cwl = 4.15
+for k, (Adf, meds_, rtt_ms) in enumerate([(A, med, 50), (A10, med10, 10)]):
+    x = L + k * (cwl + 0.2)
+    box(s, x, TOP - 0.05, cwl, 3.95, name=f"Chart panel {rtt_ms} ms")
+    loss_chart(s, x + 0.08, TOP + 0.02, cwl - 0.16, 3.8, Adf, meds_, rtt_ms)
+sx = L + 2 * (cwl + 0.2) + 0.1
+sw = CW - (sx - L)
+text(s, sx, TOP - 0.05, sw, 0.35, kicker("Kept at 2% loss · 50 / 10 ms", MUTED, 13))
 for k, cc in enumerate(ALGO):
     name, color, kind = ALGO[cc]
-    stat_card(s, sx, TOP + 0.4 + k * 1.18, sw, 1.0, f"{med[(cc, 2.0)]:.2f}", "Mb/s", name, kind, color,
-              name=f"{name} stat")
-insight(s, "At 0% injected loss, all three exceeded 93 Mb/s. BBRv1 had the lowest P95 excess RTT. "
-           "Lines join the medians of five runs.")
+    fmt_ = "{:.0f}%" if cc == "bbr" else "{:.1f}%"
+    stat_card(s, sx, TOP + 0.4 + k * 1.18, sw, 1.0,
+              f"{fmt_.format(retain[cc])} / {fmt_.format(retain10[cc])}", "", name, kind, color,
+              num_size=24, name=f"{name} stat")
+insight(s, "CUBIC and Reno did about five times better at 10 ms, as the Mathis model predicts from the RTT. "
+           "BBRv1 hardly changed. Lines join the medians of five runs.")
 
 # 7 Results RQ2 and RQ3
-s = new_slide(7, "Results · RQ2 and RQ3",
-              f"A deeper queue evened the split but added {p95[4.0] - p95[0.25]:.0f} ms of P95 delay")
+s = new_slide(7, "Results · RQ2 and RQ3", "Same split on both paths; the delay scaled with the RTT")
 cwq = 4.45
 for k, args in enumerate([
         ("bbr_share", 100, 112, 25, ACCENT, "BBR goodput share (%)", lambda v: f"{v:.1f}%",
@@ -475,30 +498,55 @@ for k, args in enumerate([
     queue_chart(s, x + 0.08, TOP + 0.05, cwq - 0.16, 3.75, *args[:8], ref=args[8], name=args[9])
 sx = L + 2 * (cwq + 0.25)
 sw = CW - (sx - L)
-for k, (num, unit, lab) in enumerate([(f"{agg[0.25]:.1f} → {agg[4.0]:.1f}", "Mb/s", "Aggregate goodput"),
-                                      (f"{jain[0.25]:.3f} → {jain[4.0]:.3f}", "", "Jain’s index"),
-                                      ("0.25 BDP", "", "Most retransmissions, for both flows")]):
-    stat_card(s, sx, TOP + k * 1.3, sw, 1.15, num, unit, lab, num_size=22, name=f"{lab} stat")
-insight(s, "One BBRv1 flow and one CUBIC flow · five runs per queue size · no injected loss")
+dagg = max(agg.max() - agg.min(), agg10.max() - agg10.min())
+for k, (num, unit, lab) in enumerate([("≈ 4 RTTs", "", "P95 delay at 4 BDP, on both paths"),
+                                      (f"≤ {dagg:.1f}", "Mb/s", "Change in aggregate goodput"),
+                                      (f"{hs.cubic_retx10[0.25] / 10:.1f}%", "",
+                                       "CUBIC segments resent at 0.25 BDP, 10 ms")]):
+    stat_card(s, sx, TOP + k * 1.3, sw, 1.15, num, unit, lab, num_size=22, name=f"stat {k + 1}")
+insight(s, "One BBRv1 and one CUBIC flow · ten runs per queue, five per start order · "
+           "start order changed the share by ≤ 1.2 points")
 
-# 8 Conclusion
-s = new_slide(8, "Conclusion and future work", "Aggregate goodput barely moved; sharing and delay did")
+# 8 Who pays for an even split (added after the mentor review)
+s = new_slide(8, "Discussion · users with different needs",
+              "An even split is paid for in delay by everyone on the link")
+for k, (kick, num, body) in enumerate([
+        ("Calls and games", f"+{hs.p50[4.0]:.0f} ms",
+         f"Median queueing at 4 BDP on the 50 ms path: over the ITU-T G.114 budget of 150 ms one way. "
+         f"Only +{hs.p50_10[4.0]:.0f} ms at 10 ms."),
+        ("Web pages", f"+{5 * hs.p50[4.0] / 1000:.2f} s",
+         "For a transfer of five round trips at 4 BDP on the 50 ms path. Almost nothing at 0.25 BDP."),
+        ("Large downloads", f"{8000 / hs.cubic_mbps[0.25] / 60:.0f} → {8000 / hs.cubic_mbps[4.0] / 60:.1f} min",
+         "For 1 GB over the CUBIC flow, from 0.25 to 4 BDP. Here the deep queue is the better one.")]):
+    card(s, L + k * (cw3 + 0.35), TOP, cw3, 2.75,
+         [kicker(kick), {"text": num, "size": 34, "bold": True, "space_after": 8},
+          {"text": body, "size": 16, "color": MUTED, "line": 1.1}], name=f"{kick} card", pad=0.3)
+b = box(s, L, 5.4, CW, 0.95, fill=TINT, line=None, radius=0.15, name="Takeaway")
+fill_frame(b.text_frame, [{"text": "One FIFO queue cannot serve all three. Users choose neither the algorithm (the "
+                                   "server does) nor the buffer (the vendor does). Flow queueing such as FQ-CoDel "
+                                   "targets both problems; we did not test it.", "size": 17, "color": TEXT}],
+           MSO_ANCHOR.MIDDLE, margins=(0.3, 0, 0.3, 0))
+
+# 9 Conclusion
+s = new_slide(9, "Conclusion and future work", "Aggregate goodput barely moved; sharing and delay did")
 for k, (kick, items) in enumerate([
         ("What the experiment showed",
-         ["BBRv1 kept most of its goodput at 2% random loss. CUBIC and Reno each retained below 2%.",
+         [f"BBRv1 kept at least {min(retain['bbr'], retain10['bbr']):.0f}% of its goodput at 2% random loss. "
+          "CUBIC and Reno kept under 2% at 50 ms and under 10% at 10 ms.",
           "At 0.25 BDP, BBRv1 dominated the split and both flows retransmitted most often.",
-          f"At 4 BDP, sharing was more even and P95 excess RTT was {p95[4.0] - p95[0.25]:.1f} ms higher "
-          "than at 0.25 BDP."]),
+          "At 4 BDP, sharing was close to even on both paths, for about four RTTs of extra P95 delay.",
+          "Measured in BDPs, the queue size set the split almost independently of the path."]),
         ("Next experiments",
-         ["Test intermediate queue sizes with longer overlaps and balanced starts.",
-          "Compare a newer BBR version and active queue management on bare-metal Linux."])]):
+         ["Intermediate queue sizes, to find where the shares cross.",
+          "Buffers fixed in bytes across RTTs, flows with different RTTs, another bottleneck rate.",
+          "A newer BBR version and FQ-CoDel on bare-metal Linux."])]):
     card(s, L + k * (cw2 + 0.35), TOP, cw2, 3.75,
-         [kicker(kick, space_after=10)] + [{"text": it, "size": 17, "bullet": True, "space_after": 9, "line": 1.05}
+         [kicker(kick, space_after=10)] + [{"text": it, "size": 16, "bullet": True, "space_after": 8, "line": 1.05}
                                            for it in items], name=f"{kick} card", pad=0.35)
-scope(s, "Scope · BBRv1 · Equal 50 ms base RTTs · One 100 Mb/s drop-tail bottleneck")
+scope(s, "Scope · BBRv1 · Two 100 Mb/s drop-tail paths, 50 and 10 ms · Equal RTTs within a path")
 
-# 9 Questions
-s = new_slide(9)
+# 10 Questions
+s = new_slide(10)
 t = s.shapes.title
 t.left, t.top, t.width, t.height = Inches(L), Inches(2.7), Inches(CW), Inches(1.3)
 fill_frame(t.text_frame, [{"text": "Questions?", "size": 66, "bold": True, "align": PP_ALIGN.CENTER}],
